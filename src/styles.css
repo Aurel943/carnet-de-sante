@@ -269,10 +269,10 @@ td.num,th.num{text-align:right}
 #timer button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;min-height:36px;padding:4px 14px;font:600 0.875rem var(--font);cursor:pointer;white-space:nowrap}
 #timer.end b{color:var(--rec)}
 /* journal */
-.je{border-top:.5px solid var(--line)}
-.je:first-child{border-top:0}
-.je summary{display:grid;grid-template-columns:3.25rem 10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;cursor:pointer;list-style:none;min-height:50px}
-.je summary::-webkit-details-marker{display:none}
+.je{display:grid;grid-template-columns:3.25rem 10px minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;padding:12px 4px;min-height:50px;cursor:pointer;
+ border:0;border-top:.5px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;border-radius:0;transition:background .15s}
+.je:first-child{border-top:0}.je:active{background:var(--field)}
+.je .cv{font-style:normal;color:var(--mute);font-size:1.25rem;line-height:1;opacity:.6}
 .je .dt{font:600 0.9375rem var(--round)}.je .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .je .tl{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.je .mt{font-size:0.875rem;color:var(--mute);text-align:right}
 .jb{padding:0 4px 14px 78px}.hx{display:grid;gap:2px;padding:4px 0;font-size:0.9375rem}.hx span{color:var(--mute)}
@@ -418,7 +418,7 @@ td.num,th.num{text-align:right}
 @media(max-width:600px){
  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}.grid5{grid-template-columns:repeat(2,minmax(0,1fr))}
  .edh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edh .tin{grid-column:1/-1}
- .jb{padding-left:4px}.je summary{grid-template-columns:2.75rem 10px minmax(0,1fr)}.je .mt{grid-column:3;text-align:left;margin-top:-8px}
+ .jb{padding-left:4px}.je{grid-template-columns:2.75rem 10px minmax(0,1fr) auto}.je .mt{grid-column:3;text-align:left;margin-top:-8px}.je .cv{grid-column:4;grid-row:1/span 2}
  .hrow{grid-template-columns:4.4rem minmax(0,1fr) 5.25rem;font-size:0.875rem}.flist li{gap:8px}
  .cr{grid-template-columns:6.25rem minmax(0,1fr) 2.5rem}
  .mr{grid-template-columns:minmax(0,1fr) auto}.mr .rng{grid-column:1/-1;grid-row:2}
@@ -615,6 +615,10 @@ a{text-decoration:none}
 .tile.tap .k::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid var(--mute2);border-bottom:2px solid var(--mute2);transform:rotate(-45deg);flex:none}
 .mseg{display:flex;width:100%;margin-bottom:14px}.mseg button{flex:1}
 .mhead{display:grid;gap:2px;margin-bottom:10px}
+/* fiche d'un entraînement */
+#wdet .whd .stats{margin-top:4px}#wdet .vd{margin-bottom:8px}
+.wex>span{display:grid;gap:2px;min-width:0}.wex small{color:var(--mute);font-size:0.8125rem;font-weight:400}.mrow b small.up{color:var(--ok)}
+.wact{margin-top:14px;justify-content:center}.wsrc{text-align:center;margin-top:12px}
 .mhead .big{font-size:2.125rem}
 .mstats{padding-top:4px;padding-bottom:4px}
 .mrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:48px;align-items:center;border-top:.5px solid var(--line);font-size:1.0625rem}

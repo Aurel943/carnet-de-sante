@@ -95,15 +95,15 @@
 <section id="v-effort" class="view" hidden>
  <div class="panel g12"><div class="two" style="align-items:center"><div class="gauge big" id="gef"></div><div><div class="eyebrow">Zones cardiaques de la journée</div><div id="dz"></div><div class="stats" id="efs"></div></div></div><div class="coach" id="efcoach"></div></div>
  <div class="g12" id="sesscard"></div>
+ <div class="panel g7"><h2>Journal d'entraînement</h2><p class="vd" id="vd-hist"></p><div id="hist"></div></div>
  <div class="panel g5"><h2>16 dernières semaines</h2><p class="vd" id="vd-heat"></p><div id="heat"></div><div class="lg"><span><i style="--c:var(--trn)"></i>Muscu</span><span><i style="--c:var(--eff)"></i>Autre sport</span></div></div>
- <div class="panel g7 mu-only"><h2>Force</h2><p class="vd" id="vd-f1"></p><label>Exercice<select id="pex"></select></label><div class="kpis" id="pk" style="margin-top:14px"></div><div class="fig" id="f1"><svg></svg></div><p class="mute small">1RM estimé (formule d'Epley) de ta meilleure série à chaque séance. L'estimation est fiable surtout pour les séries de 10 répétitions ou moins.</p><div id="ptab" class="scroll adv-s"></div></div>
- <div class="panel g5 mu-only"><h2>Records</h2><p class="vd" id="vd-rec"></p><div id="recs" class="scroll"></div></div>
- <div class="panel g7"><h2>Journal d'entraînement</h2><div id="hist"></div></div>
  <button type="button" class="deep g12" data-act="deep" data-v="effort"></button>
  <div class="panel g12 adv"><h2>Dépense et énergie, 30 jours</h2><p class="vd" id="vd-fer"></p><div class="fig sm" id="fer"><svg></svg></div><div class="lg"><span><i style="--c:var(--eff)"></i>Dépense</span><span><i style="--c:var(--rec)"></i>Énergie</span></div></div>
  <div class="panel g6 adv"><div class="ph"><h2>Zones cardiaques, 28 jours</h2><span class="mute small">entraînements enregistrés par la montre</span></div><p class="vd" id="vd-z28"></p><div id="z28"></div></div>
  <div class="panel g6 adv mu-only"><h2>Volume muscu, 7 jours</h2><p class="vd" id="vd-mg"></p><p class="mute small">Séries par groupe musculaire. Zone grisée : 10 à 20 séries par semaine.</p><div id="mg"></div></div>
  <div class="panel g12 adv"><div class="ph"><h2>Charge d'entraînement</h2><span class="mute small">7 jours comparés aux 28 derniers</span></div><p class="vd" id="vd-ld"></p><div class="kpis" id="lk"></div><div class="fig sm" id="fl"><svg></svg></div><p class="mute small">Charge = effort cardiaque (TRIMP) des séances avec la montre, ou minutes × intensité ressentie sans montre. Repère couramment utilisé : entre 0,8 et 1,3, ta charge progresse sans à-coup ; au-delà de 1,5, la hausse est brutale. Cet indicateur est discuté dans la recherche : retiens surtout qu'il vaut mieux augmenter la charge progressivement que viser un chiffre précis.</p></div>
+ <div class="panel g7 adv mu-only"><h2>Force</h2><p class="vd" id="vd-f1"></p><label>Exercice<select id="pex"></select></label><div class="kpis" id="pk" style="margin-top:14px"></div><div class="fig" id="f1"><svg></svg></div><p class="mute small">1RM estimé (formule d'Epley) de ta meilleure série à chaque séance. L'estimation est fiable surtout pour les séries de 10 répétitions ou moins.</p><div id="ptab" class="scroll adv-s"></div></div>
+ <div class="panel g5 adv mu-only"><h2>Records</h2><p class="vd" id="vd-rec"></p><div id="recs" class="scroll"></div></div>
 </section>
 
 <section id="v-nutrition" class="view" hidden>
@@ -236,6 +236,7 @@
   <header class="ms-bar"><button type="button" class="ms-btn" id="msl" data-act="msclose">Annuler</button><h3 id="mstitle"></h3><span id="msr"></span></header>
   <div class="ms-body" data-k="seance"><div id="editor"></div></div>
   <div class="ms-body" data-k="metric" hidden><div id="mdet"></div></div>
+  <div class="ms-body" data-k="wk" hidden><div id="wdet"></div></div>
   <div class="ms-body" data-k="checkin" hidden><div id="cibody"></div></div>
   <div class="ms-body" data-k="food" hidden>
    <div class="fmeals" id="fmeals" role="group" aria-label="Repas"></div>

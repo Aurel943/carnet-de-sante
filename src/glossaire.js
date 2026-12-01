@@ -20,6 +20,7 @@ export const GLOSS=[
  ['ton',/\bTonnage\b/i,'Tonnage','Le poids total soulevé : charge × répétitions, additionné sur toutes tes séries.'],
  ['stz',/Stress estimé/i,'Stress estimé','Calculé à partir de ta fréquence cardiaque et de ta VFC dans la journée, hors efforts physiques. Il mesure la tension du corps, pas ce que tu ressens.'],
  ['bmr',/Métabolisme de base/i,'Métabolisme de base','L\'énergie que ton corps dépense au repos, juste pour fonctionner : 60 à 70 % de la dépense d\'une journée.'],
+ ['pace',/^Allure$/,'Allure','Le temps que tu mets pour parcourir un kilomètre, en minutes et secondes : 5:30 /km, c\'est 5 minutes 30 par kilomètre. Plus il est court, plus tu vas vite.'],
  ['fc',/\bFC\b/,'FC','Fréquence cardiaque : le nombre de battements de ton cœur par minute.'],
 ];
-export const GLSEL='.panel>h2,.ph>h2,.mr .n,.lg>span,.cr>span:first-child,.mkr .t2>span:first-child,.kpis span,th,.eyebrow';
+export const GLSEL='.panel>h2,.ph>h2,.mr .n,.lg>span,.cr>span:first-child,.mkr .t2>span:first-child,.kpis span,th,.eyebrow,#wdet .stat>span,#wdet .ms-sec';

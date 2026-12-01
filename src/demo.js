@@ -87,7 +87,7 @@ export function demoHealthXML(now = Date.now()) {
       if (wd === 0) workouts.push({ ty: 'Walking', a: at(D, 15, 0), min: Math.round(rnd(55, 85)), lo: 92, hi: 112, kcal: 0, walk: true });
       if (wd === 5 && R() < 0.6) workouts.push({ ty: 'Yoga', a: at(D, 19, 0), min: 30, lo: 80, hi: 98, kcal: 90 });
     }
-    const inW = (x) => workouts.find((w) => x >= w.a && x < w.a + w.min * MIN);
+    const inW = (x) => workouts.find((w) => x >= w.a && x < w.a + (w.min + 4) * MIN); // séance, puis récupération mesurée par la montre
     // FC de jour toutes les 5 min, chaque minute pendant les séances
     for (let x = wake + 5 * MIN; x < end; x += 5 * MIN) {
       if (inW(x)) continue;
@@ -98,11 +98,16 @@ export function demoHealthXML(now = Date.now()) {
     for (const w of workouts) {
       const b = w.a + w.min * MIN;
       if (b > now) continue;
-      let mx = 0, s = 0, n = 0;
+      let mx = 0, s = 0, n = 0, last = 0;
       for (let x = w.a; x < b; x += MIN) {
         const p = (x - w.a) / (b - w.a), warm = Math.min(1, p * 5);
         const v = Math.round(w.lo * 0.75 + (w.hi - w.lo * 0.75) * warm * (0.82 + 0.18 * Math.sin(p * 9)) + gauss() * 3);
-        rec(Q + 'HeartRate', W, x, x, v, 'count/min'); mx = Math.max(mx, v); s += v; n++;
+        rec(Q + 'HeartRate', W, x, x, v, 'count/min'); mx = Math.max(mx, v); s += v; n++; last = v;
+      }
+      // à la fin, la montre mesure encore 3 min la récupération : la FC redescend vite, puis se stabilise
+      if (b + 3 * MIN < now) for (let t = 10; t <= 180; t += 10) {
+        const floor = rhr + 38, v = floor + (last - floor) * Math.exp(-t / (w.run ? 95 : 120));
+        rec(Q + 'HeartRate', W, b + t * 1000, b + t * 1000, Math.round(v + gauss() * 1.5), 'count/min');
       }
       const km = w.run ? +(w.min / 5.6 * rnd(0.95, 1.05)).toFixed(2) : w.walk ? +(w.min / 13).toFixed(2) : 0;
       const kcal = w.kcal || Math.round(w.min * (w.run ? 11.5 : 4.5));

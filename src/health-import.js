@@ -55,7 +55,7 @@ export function healthParser(cut,sex,age){
    return}
   if(ch){if(l.includes('<InstantaneousBeatsPerMinute')){const t=tsec(at(l,'time')),bp=num(at(l,'bpm'));if(t!=null)ch.b.push(t);if(bp)ch.bp.push(bp);return}if(l.includes('</Record>')){const r=rmssd(ch.b,ch.bp);if(r){ch.o[2]=r.v;ch.o[3]=r.q;ch.o[4]=r.sd;if(ch.o[1]>0)CHK.push(r.sd/ch.o[1])}ch=null;return}}
   if(l.includes('<Workout ')){const sd=at(l,'startDate'),d=sd.slice(0,10);if(d<cut){cw=null;return}let m=num(at(l,'duration'));const u=at(l,'durationUnit');if(u==='s'||u==='sec')m/=60;else if(u==='hr'||u==='h')m*=60;
-   const dist=num(at(l,'totalDistance'));cw={d,st:mi(sd),ty:at(l,'workoutActivityType').replace('HKWorkoutActivityType',''),min:Math.round(m),kcal:Math.round(kc(l,num(at(l,'totalEnergyBurned')))),km:dist?Math.round(km(at(l,'totalDistanceUnit'),dist)*100)/100:0,hr:0};wk.push(cw);return}
+   const dist=num(at(l,'totalDistance'));cw={d,st:mi(sd),ss:+sd.slice(17,19)||0,dur:Math.max(0,(pd(at(l,'endDate'))-pd(sd))/1000)||m*60,ty:at(l,'workoutActivityType').replace('HKWorkoutActivityType',''),min:Math.round(m),kcal:Math.round(kc(l,num(at(l,'totalEnergyBurned')))),km:dist?Math.round(km(at(l,'totalDistanceUnit'),dist)*100)/100:0,hr:0};wk.push(cw);return}
   if(cw&&l.includes('<WorkoutStatistics ')){const t=at(l,'type');if(t===QT+'ActiveEnergyBurned')cw.kcal=Math.round(kc(l,num(at(l,'sum'))));else if(t===QT+'HeartRate'){cw.hr=Math.round(num(at(l,'average')));cw.mx0=Math.round(num(at(l,'maximum')))}else if(/Distance/.test(t)&&!cw.km)cw.km=Math.round(km(at(l,'unit'),num(at(l,'sum')))*100)/100;return}
   if(l.includes('</Workout>'))cw=null},
  result(){
@@ -91,7 +91,16 @@ export function healthParser(cut,sex,age){
   const [ka,kb]=sex==='f'?[0.86,1.67]:[0.64,1.92],trimp=(v,rest)=>{const r=(v-rest)/(hmax-rest);return r>0.3?r*ka*Math.exp(kb*r):0};
   const wkMin={};
   for(const w of wk){const z=[0,0,0,0,0],rest=restOf(w.d);let t=0,mxv=0;each(w.d,w.st,w.min,(dd,m,v)=>{(wkMin[dd]||(wkMin[dd]=new Uint8Array(1440)))[m]=1;if(!v)return;const p=v/hmax;const zi=p<.6?0:p<.7?1:p<.8?2:p<.9?3:4;if(p>=.5)z[zi]++;t+=trimp(v,rest);if(v>mxv)mxv=v});
-   w.z=z;w.tr=Math.round(t);w.mx=Math.round(mxv)||w.mx0||0}
+   w.z=z;w.tr=Math.round(t);w.mx=Math.round(mxv)||w.mx0||0;
+   /* récupération cardiaque estimée : FC à la fin de l'effort moins FC une minute plus tard, d'après la FC minute par minute
+      (chaque minute est placée en son milieu, la FC à +1 min est interpolée). Seulement si la fin était un vrai effort. */
+   const Te=w.st*60+w.ss+w.dur,E=Math.floor(Te/60),pts=[];for(let m=E-3;m<=E+3;m++){const v=hrAt(w.d,m);if(v)pts.push([(m+.5)*60,v])}
+   const pre=pts.filter(p=>p[0]<=Te&&p[0]>=Te-150),post=pts.filter(p=>p[0]>Te);
+   if(pre.length&&post.length){const he=Math.max(...pre.map(p=>p[1])),T1=Te+60,a=post.filter(p=>p[0]<=T1).pop(),b=post.find(p=>p[0]>=T1);let h1=null;
+    if(a&&b)h1=a[0]===b[0]?a[1]:a[1]+(b[1]-a[1])*(T1-a[0])/(b[0]-a[0]);else{const c=a||b;if(Math.abs(c[0]-T1)<=30)h1=c[1]}
+    if(h1!=null&&he>=rest+0.4*(hmax-rest)&&he-h1>=0&&he-h1<=80){w.rc=Math.round(he-h1);w.he=Math.round(he);if(he>=rest+0.6*(hmax-rest))w.rv=1}}
+   /* courbe de FC minute par minute (de 2 min avant le début à 5 min après la fin), pour la fiche de l'entraînement */
+   if(w.d>=cutDet){const c=[];each(w.d,w.st-2,Math.min(E-w.st+8,400),(dd,m,v)=>c.push(Math.round(v)));const x=det[w.d]||(det[w.d]={});(x.wh||(x.wh=[])).push([w.st,c])}}
   // charge cardiaque du jour, stress estimé
   for(const [d,b] of Object.entries(HRB)){const rest=restOf(d),e=g(d);let t=0;for(let m=0;m<1440;m++)if(b.c[m])t+=trimp(b.s[m]/b.c[m],rest);e.tr=Math.round(t);
    const sm=sleepMin[d],wm=wkMin[d],st=STB[d],hrs=new Array(24).fill(0),tot=new Array(24).fill(0);let el=0,n=0;const thr=rest+0.25*(hmax-rest);
@@ -102,7 +111,9 @@ export function healthParser(cut,sex,age){
    {let s2=0,c2=0;for(let m=0;m<1440;m++){if(!b.c[m]||(sm&&sm[m])||(wm&&wm[m]))continue;s2+=b.s[m]/b.c[m];c2++}if(c2>=20)e.hwa=Math.round(s2/c2)}
    if(d>=cutDet){const x=det[d]||(det[d]={});x.h=Array.from({length:96},(_,i)=>{let s=0,c=0;for(let m=i*15;m<i*15+15;m++)if(b.c[m]){s+=b.s[m]/b.c[m];c++}return c?Math.round(s/c):0});x.sh=hrs.map((v,i)=>tot[i]>=2?Math.round(v/tot[i]*100):0)}}
   for(const n of Object.keys(best)){const e=out[n],p=out[addD(n,-1)];if(e&&e.nhr&&p&&p.hwa)e.dip=Math.round((1-e.nhr/p.hwa)*100)}
-  for(const w of wk){const o={ty:w.ty,st:w.st,min:w.min,kcal:w.kcal};if(w.km)o.km=w.km;if(w.hr)o.hr=w.hr;if(w.mx)o.mx=w.mx;if(w.tr)o.tr=w.tr;if(w.z.some(Boolean))o.z=w.z;(g(w.d).wk||(g(w.d).wk=[])).push(o)}
+  for(const w of wk){const o={ty:w.ty,st:w.st,min:w.min,kcal:w.kcal};if(w.km)o.km=w.km;if(w.hr)o.hr=w.hr;if(w.mx)o.mx=w.mx;if(w.tr)o.tr=w.tr;if(w.z.some(Boolean))o.z=w.z;if(w.rc!=null){o.rc=w.rc;o.he=w.he}(g(w.d).wk||(g(w.d).wk=[])).push(o)}
+  /* sans mesure d'Apple Santé ce jour-là, la récupération cardiaque du jour est la meilleure estimée après un effort soutenu */
+  for(const w of wk)if(w.rv){const e=g(w.d);if(!(mean[w.d]||{}).hrr&&(e.hrrE||e.hrr==null)&&w.rc>(e.hrr??-1)){e.hrr=w.rc;e.hrrE=1}}
   const cs=CHK.slice().sort((a,b)=>a-b);return{d:out,det,last:lastSd,hmax,rm:anyRm,chk:cs.length?{med:cs[cs.length>>1],n:cs.length}:null}}}}
 async function loadZip(){const m=await import('jszip');return m.default||m}
 export async function readHealth(file,prog,sex,age){

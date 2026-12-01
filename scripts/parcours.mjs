@@ -287,6 +287,25 @@ try {
       await page.click('#v-effort .deep');
     });
 
+    await step('journal d\'entraînement : du plus récent au plus ancien, fiche détaillée avec la récupération', async () => {
+      await tab(page, 'effort');
+      const rows = await page.$$eval('#hist .je', (b) => b.map((x) => x.dataset.d));
+      expect(rows.length >= 4, 'le journal est vide');
+      expect(rows.every((d, i) => !i || d <= rows[i - 1]), 'le journal n\'est pas du plus récent au plus ancien : ' + rows.join(' '));
+      expect(await page.$('#hist .je:has-text("Course")'), 'pas de course dans le journal');
+      await page.click('#hist .je:has-text("Course")');
+      await page.waitForSelector('#msheet:not([hidden]) #wdet .stats');
+      const t = await text(page, '#wdet');
+      expect(/Récupération cardiaque/.test(t) && /battements de moins/.test(t), 'pas de récupération cardiaque : ' + t.slice(0, 200));
+      expect(/Allure/.test(t), 'pas d\'allure pour une course');
+      expect(await page.$('#wfig svg path'), 'pas de courbe de fréquence cardiaque');
+      await page.click('#msr [data-act="msclose"]');
+      await page.waitForSelector('#msheet', { state: 'hidden' });
+      if (await page.$('#hist .je[data-id]')) { await page.click('#hist .je[data-id]'); await page.waitForSelector('#msheet:not([hidden]) #wdet .stats');
+        expect(await page.$('#wdet [data-act="delSess"]'), 'une séance notée doit pouvoir se supprimer depuis sa fiche');
+        await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' }); }
+    });
+
     await step('check-in depuis le Résumé', async () => {
       await tab(page, 'aujourdhui');
       const b = await page.$('#heroact [data-act="ciopen"]');

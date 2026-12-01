@@ -10,7 +10,7 @@ import {demoHealthXML,demoManual,DEMO_PROFILE} from './demo.js';
 import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth} from './healthkit.js';
 import {Capacitor} from '@capacitor/core';
 import {kcalOf,sum,dayIt,S,J,getDay,hLast,hKeys,X,H,done,trackProt,trackMu,GOALS,bump,upsert,LS,pend} from './etat.js';
-import {dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W} from './moteur.js';
+import {dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W,sessWin,hrrLab,hrrVig,hrrHist} from './moteur.js';
 import {GLSEL,GLOSS} from './glossaire.js';
 import {buzz} from './haptique.js';
 import {uid,zleg,zbar,gauge,gaugeSVG,arcPath,GA0,GSPAN,drawFig,setFig} from './graphiques.js';
@@ -643,23 +643,68 @@ function renderRecs(){const m=new Map();for(const s of done())if(s.kind!=='sport
  const L=[...m.values()].sort((a,b)=>b.e1-a.e1),lr=L.filter(o=>o.e1d).sort((a,b)=>b.e1d.localeCompare(a.e1d))[0];
  $('#vd-rec').innerHTML=lr?`Dernier record : <b>${esc(lr.n)}</b>, ${fx(lr.e1)} kg estimés le ${dShort(lr.e1d)}.`:'';
  $('#recs').innerHTML=L.length?`<table><thead><tr><th>Exercice</th><th>Série la plus lourde</th><th class="num">Meilleur 1RM est.</th><th class="num">Date</th></tr></thead><tbody>${L.map(o=>`<tr><td>${esc(o.n)}</td><td>${o.hws?esc(setTxt(o.hws)):'–'}</td><td class="num">${o.e1?fx(o.e1)+' kg':o.mr+' reps'}</td><td class="num">${dShort(o.e1d||o.hwd)}</td></tr>`).join('')}</tbody></table>${L.length>6?`<button type="button" class="btn small mall" data-act="showall" data-t="#recs">Afficher les ${L.length} exercices</button>`:''}`:'<p class="mute empty">Tes records apparaîtront après tes premières séances.</p>'}
-function renderHist(){const open=new Set($$('#hist details[open]').map(d=>d.dataset.id)),E=[];
- const dates=new Set(done().map(s=>s.date));for(const d of hKeys().slice(-120))if((H(d).wk||[]).length)dates.add(d);
- for(const d of dates){const t=dayTrain(d);for(const s of t.mu)E.push({d,k:'mu',s,att:[t.pair.get(s.id)].filter(Boolean)});for(const s of t.sp)E.push({d,k:'sp',s,att:[t.pair.get(s.id)].filter(Boolean)});t.ap.forEach((w,i)=>E.push({d,k:'ap',w}))}
- E.sort((a,b)=>b.d.localeCompare(a.d)||(b.s?.t||0)-(a.s?.t||0));
+/* Journal : du plus récent au plus ancien, à l'heure de début ; chaque ligne ouvre la fiche de l'entraînement */
+function histEntries(){const E=[],dates=new Set(done().map(s=>s.date));for(const d of hKeys().slice(-120))if((H(d).wk||[]).length)dates.add(d);
+ const t0=(s,w,d)=>{if(w&&has(w.st))return w.st;const x=s&&sessWin(s,d);return x?x[0]:-1};
+ for(const d of dates){const t=dayTrain(d),wk=H(d).wk||[];
+  for(const s of t.mu){const w=t.pair.get(s.id);E.push({d,k:'mu',s,w,st:t0(s,w,d)})}
+  for(const s of t.sp){const w=t.pair.get(s.id);E.push({d,k:'sp',s,w,st:t0(s,w,d)})}
+  for(const w of t.ap)E.push({d,k:'ap',w,wi:wk.indexOf(w),st:t0(null,w,d)})}
+ return E.sort((a,b)=>b.d.localeCompare(a.d)||b.st-a.st||(b.s?.t||0)-(a.s?.t||0))}
+const wkName=e=>e.k==='mu'?e.s.name||'Musculation':e.k==='sp'?e.s.type:(WT[e.w.ty]||e.w.ty);
+const wkDep=w=>w&&w.tr?r0(100*(1-Math.exp(-w.tr/110))):'';
+function renderHist(){const E=histEntries();
+ {const w7=E.filter(e=>e.d>addD(today(),-7)),m7=w7.reduce((a,e)=>a+(e.k==='mu'?num(e.s.dur)||num(e.w?.min):e.k==='sp'?num(e.s.min)||num(e.w?.min):num(e.w.min)),0);
+  $('#vd-hist').innerHTML=!E.length?'':w7.length?`<b>${w7.length} entraînement${w7.length>1?'s':''}</b> ces 7 derniers jours${m7?`, ${fmtSl(m7)} au total`:''}. Touche une ligne pour tout voir.`:'Rien ces 7 derniers jours : même une marche rapide compte. Touche une ligne pour revoir un entraînement.'}
  if(!E.length){$('#hist').innerHTML='<p class="mute empty">Tes séances et activités apparaîtront ici.</p>';return}
- /* une seule façon de lire chaque ligne : titre (« · montre » si la montre l'a enregistrée), puis durée, distance, FC, dépense ;
-    le détail : zones, puis calories et FC max de la montre */
- const meta=a=>a.filter(Boolean).map(x=>String(x).replace(/ /g,'\u00A0')).join(' · '),tag=w=>w?' <span class="mute small">· montre</span>':'',dep=w=>w&&w.tr?'dépense '+r0(100*(1-Math.exp(-w.tr/110))):'';
- const wfoot=w=>w?`<p class="mute small">${w.kcal?esc(w.kcal)+' kcal · ':''}${w.mx?'FC max '+esc(w.mx)+' bpm · ':''}importé d'Apple Santé</p>`:'';
- $('#hist').innerHTML=E.slice(0,histN).map(e=>{
-  if(e.k==='mu'){const s=e.s,ton=(s.ex||[]).reduce((a,x)=>a+x.sets.reduce((b,y)=>b+num(y.w)*num(y.r),0),0),w=e.att[0];
-   return `<details class="je" data-id="${esc(s.id)}"${open.has(s.id)?' open':''} style="--c:var(--trn)"><summary><span class="dt">${dShort(e.d)}</span><i class="dot"></i><span class="tl">${esc(s.name)}${tag(w)}</span><span class="mt">${esc(meta([(s.ex||[]).length+' exos',fx(ton/1000)+' t',(s.dur||w?.min)?(s.dur||w.min)+' min':'',w?.hr?w.hr+' bpm':'',dep(w),s.rpe?s.rpe+'/10':'']))}</span></summary>
-   <div class="jb">${w?zbar(w.z)+zleg(w.z):''}${(s.ex||[]).map(x=>`<div class="hx"><b>${esc(x.n)}</b><span>${esc(x.sets.map(setTxt).join(' · '))}</span></div>`).join('')}${wfoot(w)}<div class="row"><button class="btn small" data-act="edit" data-id="${esc(s.id)}">Modifier</button><button class="btn small ghost" data-act="delSess" data-id="${esc(s.id)}">Supprimer</button></div></div></details>`}
-  if(e.k==='sp'){const s=e.s,w=e.att[0];return `<details class="je" data-id="${esc(s.id)}"${open.has(s.id)?' open':''} style="--c:var(--eff)"><summary><span class="dt">${dShort(e.d)}</span><i class="dot"></i><span class="tl">${esc(s.type)}${tag(w)}</span><span class="mt">${esc(meta([(s.min||w?.min)?(s.min||w.min)+' min':'',(s.km||w?.km)?fx(s.km||w.km)+' km':'',w?.hr?w.hr+' bpm':'',dep(w),s.rpe?s.rpe+'/10':'']))}</span></summary>
-   <div class="jb">${w?zbar(w.z)+zleg(w.z):''}${s.note?`<p class="small">${esc(s.note)}</p>`:''}${wfoot(w)}<div class="row"><button class="btn small ghost" data-act="delSess" data-id="${esc(s.id)}">Supprimer</button></div></div></details>`}
-  const w=e.w;return `<details class="je" style="--c:color-mix(in srgb,var(--eff) 55%,var(--field))"><summary><span class="dt">${dShort(e.d)}</span><i class="dot"></i><span class="tl">${esc(WT[w.ty]||w.ty)}${tag(w)}</span><span class="mt">${esc(meta([w.min+' min',w.km?fx(w.km)+' km':'',w.hr?w.hr+' bpm':'',dep(w)]))}</span></summary><div class="jb">${zbar(w.z)+zleg(w.z)}${wfoot(w)}</div></details>`}).join('')
+ /* une seule façon de lire chaque ligne : titre (« · montre » si la montre l'a enregistrée), puis heure, durée, distance, FC, dépense */
+ const meta=a=>a.filter(Boolean).map(x=>String(x).replace(/ /g,' ')).join(' · '),tag=w=>w?' <span class="mute small">· montre</span>':'';
+ $('#hist').innerHTML=E.slice(0,histN).map(e=>{const s=e.s,w=e.w,min=e.k==='mu'?(s.dur||w?.min):e.k==='sp'?(s.min||w?.min):w.min,km=e.k==='sp'?(s.km||w?.km):w?.km;
+  const c=e.k==='mu'?'var(--trn)':e.k==='sp'?'var(--eff)':'color-mix(in srgb,var(--eff) 55%,var(--field))';
+  const m=meta([e.st>=0?hm(e.st):'',e.k==='mu'?(s.ex||[]).length+' exos':'',min?min+' min':'',km?fx(km)+' km':'',w?.hr?w.hr+' bpm':'',w?.tr?'dépense '+wkDep(w):'',s?.rpe?s.rpe+'/10':'']);
+  return `<button type="button" class="je" data-act="wk" data-d="${e.d}"${s?` data-id="${esc(s.id)}"`:` data-wi="${e.wi}"`} style="--c:${c}"><span class="dt">${dShort(e.d)}</span><i class="dot"></i><span class="tl">${esc(wkName(e))}${tag(w)}</span><span class="mt">${esc(m)}</span><em class="cv" aria-hidden="true">›</em></button>`}).join('')
  +(E.length>histN?`<div class="row"><button class="btn small" data-act="more">Voir plus (${E.length-histN})</button></div>`:'')}
+
+/* ---------- fiche d'un entraînement (feuille) : tout ce qu'on sait de la séance et de la montre ---------- */
+let wkSel=null;
+function openWk(d,id,wi){wkSel={d,id:id||null,wi:wi!=null&&wi!==''?+wi:null};openSheet('wk');renderWk()}
+function wkEntry(){if(!wkSel)return null;const {d,id,wi}=wkSel,t=dayTrain(d);
+ if(id){const s=S.sessions.find(x=>x.id===id);if(!s)return null;const w=t.pair.get(id)||null;const x=sessWin(s,d);return{d,k:s.kind==='sport'?'sp':'mu',s,w,st:w&&has(w.st)?w.st:x?x[0]:-1}}
+ const w=(H(d).wk||[])[wi];return w?{d,k:'ap',w,st:has(w.st)?w.st:-1}:null}
+const PACE=/Running|Walking|Hiking/,SPEED=/Cycling/;
+function renderWk(){const e=wkEntry(),el=$('#wdet');if(!e){el.innerHTML='<p class="mute empty">Cet entraînement n\'existe plus.</p>';return}
+ const {d,k,s,w}=e,min=k==='mu'?num(s.dur)||num(w?.min):k==='sp'?num(s.min)||num(w?.min):num(w.min),km=k==='sp'?num(s.km)||num(w?.km):num(w?.km),ty=w?.ty||'';
+ const row=(l,v)=>v?`<div class="mrow"><span>${l}</span><b>${v}</b></div>`:'',U=(v,u)=>`${v}<small> ${u}</small>`;
+ const pace=km&&min&&(PACE.test(ty)||/Course|Marche|Randonnée/i.test(s?.type||''))?(()=>{const p=min/km,mm=Math.floor(p),ss=Math.round((p-mm)*60);return U(`${mm}:${String(ss%60).padStart(2,'0')}`,'/km')})():km&&min&&(SPEED.test(ty)||/Vélo/i.test(s?.type||''))?U(fx(km/(min/60)),'km/h'):'';
+ const ton=k==='mu'?(s.ex||[]).reduce((a,x)=>a+x.sets.reduce((b,y)=>b+num(y.w)*num(y.r),0),0):0,sets=k==='mu'?(s.ex||[]).reduce((a,x)=>a+x.sets.filter(y=>num(y.r)>0).length,0):0;
+ const hd=`<div class="panel whd"><div class="mhead"><span class="eyebrow">${esc(dLong(d))}${e.st>=0?' · '+hm(e.st)+(min?' – '+hm(e.st+min):''):''}</span><b class="big">${min?U(r0(min),'min'):esc(wkName(e))}</b><span class="mute small">${w?'Enregistré par la montre':'Noté dans Arden, sans la montre'}${w&&k!=='ap'?' · séance notée dans Arden':''}</span></div>
+  <div class="stats">${[w?.hr?['FC moyenne',U(w.hr,'bpm')]:null,w?.mx?['FC max',U(w.mx,'bpm')]:null,w?.kcal?['Calories actives',U(r0(w.kcal),'kcal')]:null,km?['Distance',U(fx(km),'km')]:null,pace?[/km\/h/.test(pace)?'Vitesse':'Allure',pace]:null,w?.tr?['Dépense de la séance',U(wkDep(w),'/100')]:null,w?.rc!=null?['Récupération à 1 min',U('−'+w.rc,'bpm')]:null,k==='mu'&&sets?['Séries',r0(sets)]:null,ton?['Tonnage',U(fx(ton/1000),'t')]:null,s?.rpe?['Effort ressenti',U(s.rpe,'/10')]:null].filter(Boolean).map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>`;
+ /* fréquence cardiaque : courbe (35 derniers jours) et zones */
+ const cv=w&&has(w.st)?((X(d)||{}).wh||[]).find(x=>x[0]===w.st):null,zt=w?.z?w.z.reduce((a,b)=>a+b,0):0;
+ const hr=w?`<h3 class="ms-sec">Fréquence cardiaque</h3><div class="panel">${cv?'<div class="fig sm" id="wfig"><svg></svg></div><div class="lg"><span><i style="--c:var(--hrt)"></i>Pendant</span><span><i style="--c:var(--rec)"></i>Après la fin</span></div>':''}
+  ${zt?zbar(w.z)+`<div class="comp" style="margin-top:12px">${w.z.map((m,i)=>`<div class="cr"><span>${ZN[i]}</span><div class="bar" style="--c:${ZC[i]}"><i style="width:${m/zt*100}%"></i></div><span class="num">${m}′</span></div>`).join('')}</div>`:'<p class="mute small">Pas de fréquence cardiaque enregistrée pendant cet entraînement.</p>'}
+  ${cv?'':`<p class="mute small">${hKeys().length?'La courbe minute par minute est gardée pour les entraînements des 35 derniers jours.':''}</p>`}</div>`:'';
+ /* récupération cardiaque */
+ let rec='';if(w){const p1=hrrHist(d,90,w,w.ty),same=p1.length>=2,prev=same?p1:hrrHist(d,90,w),pa=avg(prev),vig=hrrVig(w,d),any=Object.values(S.health.d).some(o=>(o.wk||[]).some(x=>'rc' in x));
+  if(w.rc!=null){const [lab,col]=hrrLab(w.rc);
+   rec=`<h3 class="ms-sec">Récupération cardiaque</h3><div class="panel"><p class="vd"><b style="color:${col}">${lab}</b> : ton cœur est passé de ${w.he} à ${w.he-w.rc} bpm dans la minute qui a suivi la fin, soit <b>${w.rc} battements de moins</b>.</p>
+    ${pa!=null&&prev.length>=2?`<p class="small">${w.rc>=pa+3?'Mieux que':w.rc<=pa-3?'Moins bien que':'Comme'} d'habitude : ${r0(pa)} bpm en moyenne ${same?`sur tes ${prev.length} autres séances de ${esc((n=>n===n.toUpperCase()?n:n.toLowerCase())(WT[w.ty]||'ce type'))}`:`après tes ${prev.length} entraînements soutenus`} des 3 derniers mois.</p>`:''}
+    ${vig?'':`<p class="small">La fin de l'entraînement était plutôt calme (${w.he} bpm) : après un effort léger, le cœur a moins à redescendre, la récupération paraît donc plus faible. Elle compte surtout après un effort soutenu.</p>`}
+    <p class="mute small">Plus le cœur ralentit vite après l'effort, mieux il est entraîné. Repères : moins de 12 bpm, récupération lente ; 12 à 20, correcte ; 20 à 30, bonne ; plus de 30, excellente. Arden l'estime à partir de ta FC minute par minute ; elle progresse avec l'endurance. Une récupération durablement lente mérite d'en parler à ton médecin.</p></div>`}
+  else rec=`<h3 class="ms-sec">Récupération cardiaque</h3><div class="panel"><p class="small">${!any&&S.health.src!=='hk'?'Réimporte ton export Apple Santé : Arden calculera la récupération cardiaque de tes entraînements.':cv&&!cv[1].slice(min+2,min+5).some(Boolean)?'La montre n\'a pas mesuré ton pouls dans la minute qui a suivi la fin. La prochaine fois, garde-la au poignet 2 minutes après avoir arrêté l\'entraînement.':w.hr&&w.hr<(num(H(d).rhr)||60)+.4*((num(S.health.hrmax)||190)-(num(H(d).rhr)||60))?'L\'effort était trop léger pour mesurer une récupération : elle se calcule après un effort soutenu.':'Pas assez de mesures du pouls juste après la fin pour la calculer. Garde ta montre au poignet 2 minutes après avoir arrêté l\'entraînement.'}</p></div>`}
+ /* contenu noté dans Arden */
+ const body=k==='mu'&&(s.ex||[]).length?`<h3 class="ms-sec">Exercices</h3><div class="panel mstats">${s.ex.map(x=>{const t=x.sets.reduce((b,y)=>b+num(y.w)*num(y.r),0);return `<div class="mrow wex"><span><b>${esc(x.n)}</b><small>${esc(x.sets.filter(y=>num(y.r)>0).map(setTxt).join(' · ')||'—')}</small></span><b>${t?U(r0(t),'kg'):''}</b></div>`}).join('')}</div>`:'';
+ const note=s?.note?`<h3 class="ms-sec">Note</h3><div class="panel"><p>${esc(s.note)}</p></div>`:'';
+ /* comparaison avec l'entraînement précédent du même type */
+ let cmp='';{const same=histEntries().filter(x=>x.d<d||(x.d===d&&x.st<e.st&&x.st>=0)).find(x=>x.k===k&&(k==='mu'||wkName(x)===wkName(e)));
+  if(same){const sm=same.k==='mu'?num(same.s.dur)||num(same.w?.min):same.k==='sp'?num(same.s.min)||num(same.w?.min):num(same.w.min),sw=same.w,skm=same.k==='sp'?num(same.s.km)||num(sw?.km):num(sw?.km);
+   const dl=(a,b,u,inv)=>{if(!a||!b)return'';const x=Math.round((a-b)*10)/10;return x?` <small class="${(inv?x<0:x>0)?'up':'mute'}">${x>0?'+':''}${fx(x)} ${u}</small>`:''};
+   const rows=[row('Durée',min&&sm?`${r0(min)} min${dl(min,sm,'min')}`:''),row('Distance',km&&skm?`${fx(km)} km${dl(km,skm,'km')}`:''),row('FC moyenne',w?.hr&&sw?.hr?`${w.hr} bpm${dl(w.hr,sw.hr,'bpm',1)}`:''),row('Récupération',w?.rc!=null&&sw?.rc!=null?`${w.rc} bpm${dl(w.rc,sw.rc,'bpm')}`:''),row('Tonnage',k==='mu'&&ton&&same.s?.ex?(()=>{const t2=same.s.ex.reduce((a,x)=>a+x.sets.reduce((b,y)=>b+num(y.w)*num(y.r),0),0);return t2?`${fx(ton/1000)} t${dl(ton/1000,t2/1000,'t')}`:''})():'')].join('');
+   if(rows)cmp=`<h3 class="ms-sec">Par rapport au ${dShort(same.d)}</h3><div class="panel mstats">${rows}</div>`}}
+ const acts=s?`<div class="row wact">${k==='mu'?`<button type="button" class="btn small" data-act="edit" data-id="${esc(s.id)}">Modifier</button>`:''}<button type="button" class="btn small ghost" data-act="delSess" data-id="${esc(s.id)}">Supprimer</button></div>`:'<p class="mute small wsrc">Importé d\'Apple Santé.</p>';
+ el.innerHTML=hd+hr+rec+body+note+cmp+acts;
+ if(cv)setFig('#wfig',{type:'wk',h:cv[1],st:w.st,min:Math.max(1,Math.round(num(w.min))),hmax:num(S.health.hrmax)||190,rc:w.rc,he:w.he});
+ if(msKind==='wk')msBar()}
 
 /* ---------- nutrition ---------- */
 /* Pensée pour qu'on tienne dans la durée : ce qu'il reste d'abord, les repas ensuite, et tout s'ajoute en un toucher
@@ -814,7 +859,7 @@ const confLab=c=>c>=.7?'élevée':c>=.45?'moyenne':'faible';
 /* ce qu'il faut pour affiner, repère par repère : une action concrète */
 const FA_HOW={vo2:['VO2 max','Marche vite ou cours 20 min en extérieur avec l\'app Exercice de ta montre : elle estimera ta VO2 max, le repère qui pèse le plus.'],
  rhr:['FC au repos','Porte ta montre la nuit et la journée : elle mesure ta FC au repos.'],hrv:['VFC','Porte ta montre la nuit : la VFC se mesure pendant le sommeil.'],
- hrr:['Récupération cardiaque','Après un effort soutenu avec l\'app Exercice, reste debout une minute sans bouger : la montre mesure ta récupération cardiaque.'],
+ hrr:['Récupération cardiaque','Termine un entraînement soutenu (course, vélo, fractionné) avec l\'app Exercice et garde ta montre au poignet 2 min après : Arden calcule de combien ton cœur ralentit en une minute.'],
  st:['Pas','Garde ta montre ou ton iPhone sur toi dans la journée.'],ex:['Activité','Porte ta montre dans la journée : elle compte tes minutes d\'exercice.'],
  sl:['Sommeil','Porte ta montre la nuit pour suivre ton sommeil.'],reg:['Régularité du coucher','Porte ta montre la nuit pour suivre tes heures de coucher.'],
  body:['Corps','Note ton tour de taille (bouton + → Mensurations) et ta taille (Réglages) : c\'est le repère le plus juste pour le corps.']};
@@ -1010,7 +1055,8 @@ document.addEventListener('click',ev=>{unlockAudio();
  case'finish':return finish();
  case'discard':return discard();
  case'edit':return editSess(b.dataset.id);
- case'delSess':return delSess(b.dataset.id);
+ case'delSess':if(msKind==='wk')closeSheet();return delSess(b.dataset.id);
+ case'wk':return openWk(b.dataset.d,b.dataset.id,b.dataset.wi);
  case'more':histN+=20;return renderHist();
  case'fpick':{const f=fres[+b.dataset.i];if(!f)return;if(f.src==='fav'){const x=S.set.foods[+f.id.slice(1)];return x&&x.c?openPick(asFood(x),'',{q:num(x.q)}):openPick({n:itemName(x),k:kcalOf(x),p:num(x.p)},'',{quick:true})}
   if(f.src==='rec'){const a=asFood(f);return a?openPick(a,'',{q:num(f.q)||a.sv||100}):openPick({n:itemName(f),k:kcalOf(f),p:num(f.p)},'',{quick:true})}return openPick(f)}
@@ -1187,13 +1233,15 @@ function clearDemo(){
  put.set();put.health();renderEditor()}
 
 /* ---------- Apple Santé en direct (appli iOS) ---------- */
+const HKV=2;
 const syncWhen=()=>{const t=S.health.sync;if(!t)return'';const d=new Date(t),ds=iso(d),hm2=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return ds===today()?'synchronisé à '+hm2:ds===addD(today(),-1)?'synchronisé hier à '+hm2:'synchronisé le '+dShort(ds)};
 async function hkConnect(){
  try{await authorizeHealth()}catch(e){toast(String(e&&e.message||e));return}
  return hkSync({full:true})}
 async function hkSync({full=false,quiet=false,spin=false}={}){
  if(!HKN||hkBusy)return;hkBusy=true;
- const inc=!full&&S.health.src==='hk'&&!!S.health.sync&&hKeys().length>0,from=inc?addD(iso(new Date(S.health.sync)),-3):addD(today(),-395);
+ /* HKV : version de l'analyse ; quand elle change (ex. récupération cardiaque estimée), on relit tout une fois */
+ const inc=!full&&S.health.src==='hk'&&!!S.health.sync&&hKeys().length>0&&(S.health.v||0)>=HKV,up=!full&&!inc&&!!S.health.sync,from=inc?addD(iso(new Date(S.health.sync)),-3):addD(today(),-395);
  const bar=$('#syncbar'),bi=bar.querySelector('i'),lab=bar.querySelector('span');
  const prog=p=>{bi.style.width=Math.round(p)+'%';lab.textContent=(inc?'Mise à jour depuis Apple Santé… ':'Lecture d\'Apple Santé… ')+Math.round(p)+' %'};
  bar.hidden=(quiet||spin)&&inc;prog(0);
@@ -1201,8 +1249,8 @@ async function hkSync({full=false,quiet=false,spin=false}={}){
   if(S.set.demo)clearDemo();
   const R=await readHealthKit({from,sex:S.set.sex,age:ageOf(),onProgress:prog});
   if(!Object.keys(R.d).length){if(!inc)toast("Aucune donnée reçue d'Apple Santé. Vérifie l'accès : Réglages → Santé → Accès aux données et appareils → Arden.");return}
-  applyHealth(R,inc);S.health.src='hk';S.health.sync=Date.now();put.health();
-  if(!inc)toast(`Apple Santé connecté : ${Object.keys(R.d).length} jours lus`);else if(!quiet)toast('Données mises à jour')
+  applyHealth(R,inc);S.health.src='hk';S.health.sync=Date.now();S.health.v=HKV;put.health();
+  if(up)toast('Apple Santé relu en entier : récupération cardiaque de tes entraînements ajoutée');else if(!inc)toast(`Apple Santé connecté : ${Object.keys(R.d).length} jours lus`);else if(!quiet)toast('Données mises à jour')
  }catch(e){console.error(e);toast("Lecture d'Apple Santé impossible : "+String(e&&e.message||e))}
  finally{hkBusy=false;bar.hidden=true;renderSoft();maybeBrief()}}
 /* Textes et boutons propres à l'appli iOS */
@@ -1220,6 +1268,7 @@ function msBar(){const t=$('#mstitle'),l=$('#msl'),r=$('#msr');
  else if(msKind==='food'){t.textContent=pick&&pick.ek!=null?'Modifier':foodMeal;l.textContent='Fermer';r.innerHTML=pick?(pick.ek==null?'<button type="button" class="ms-btn" data-act="pickback">Retour</button>':''):''}
  else if(msKind==='checkin'){t.textContent=S.day===today()?"Check-in du jour":'Check-in du '+dShort(S.day);l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  else if(msKind==='metric'){t.textContent=(MET[metK]||{}).t||'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
+ else if(msKind==='wk'){const e=wkEntry();t.textContent=e?wkName(e):'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  l.style.visibility=l.textContent?'':'hidden'}
 function openSheet(k){msKind=k;if(k==='seance'&&S.cur&&!S.cur.edit)setTimeout(()=>{liveStart();liveTick()},0);document.documentElement.style.setProperty('--sy',scrollY+'px');const m=$('#msheet');$$('#msheet .ms-body').forEach(b=>b.hidden=b.dataset.k!==k);msBar();m.hidden=false;document.documentElement.classList.add('ms-open');m.querySelector('.ms-body:not([hidden])').scrollTop=0}
 function closeSheet(){wkFor=null;if(!(HKN&&S.cur&&!S.cur.edit))liveStop();if(!msKind)return;

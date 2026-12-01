@@ -7,7 +7,7 @@ import {ZC} from './constants.js';
 
 export const ro=new ResizeObserver(es=>es.forEach(e=>drawFig(e.target)));
 export function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f)}
-export function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return drawDay(f);if(c.type==='hyp')return drawHyp(f);const s=f.querySelector('svg');
+export function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return drawDay(f);if(c.type==='hyp')return drawHyp(f);if(c.type==='wk')return drawWk(f);const s=f.querySelector('svg');
  const all=c.series.flatMap(x=>x.pts);f.classList.toggle('nodata',all.length<2);const W=f.clientWidth,H2=f.clientHeight;if(!W)return;
  if(all.length<2){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas encore assez de données';return}
  const span=(Math.max(...all.map(p=>Date.parse(p.x)))-Math.min(...all.map(p=>Date.parse(p.x))))/864e5,hw=c.hw||(span>60?7:3);
@@ -112,3 +112,29 @@ export function zoneArc(cx,cy,r,w,[lo,hi],col,max=100){const b0=GA0+GSPAN*lo/max
 export function gauge(v,col,label,sub,link,unit='%',big,zone){return `<${link?'button':'div'} class="gauge${big?' big':''}"${link?` data-go="${link}"`:''}>${gaugeSVG(v,col,unit,100,label+'|'+S.day+(big?'|b':''),zone)}<b>${label}</b><span>${sub||''}</span></${link?'button':'div'}>`}
 export const zbar=z=>{const t=(z||[]).reduce((a,b)=>a+b,0);return t?`<div class="zb">${z.map((m,i)=>m?`<i style="width:${m/t*100}%;background:${ZC[i]}"></i>`:'').join('')}</div>`:''};
 export const zleg=z=>`<div class="zl">${(z||[]).map((m,i)=>m?`<span><i style="--c:${ZC[i]}"></i>Z${i+1} ${m} min</span>`:'').join('')}</div>`;
+/* Un entraînement : FC minute par minute (de 2 min avant le début à quelques minutes après la fin), zones en fond,
+   la fin marquée, et la récupération cardiaque (FC à la fin, puis une minute plus tard). */
+export function drawWk(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,H2=f.clientHeight;if(!W)return;const h=c.h||[];
+ const pts=h.map((v,i)=>v?[i-2,v]:null).filter(Boolean);f.classList.toggle('nodata',pts.length<4);
+ if(pts.length<4){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas de courbe cardiaque pour cet entraînement';return}
+ const x0=-2,x1=Math.max(h.length-3,c.min+1),ys=pts.map(p=>p[1]),hmx=c.hmax||190,y0=Math.min(...ys)-6,y1=Math.max(...ys)+8,nr=W<520;
+ const pl=34,pr=10,pt=12,pb=22,Xf=m=>pl+(m-x0)/((x1-x0)||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/((y1-y0)||1))*(H2-pt-pb);
+ const th=[.5,.6,.7,.8,.9,1.5].map(p=>p*hmx);let g='';
+ for(let i=0;i<5;i++){const a=Math.max(th[i],y0),b=Math.min(th[i+1],y1);if(b>a)g+=`<rect x="${pl}" width="${W-pl-pr}" y="${Y(b).toFixed(1)}" height="${(Y(a)-Y(b)).toFixed(1)}" fill="${ZC[i]}" opacity=".1"/>`}
+ const st=y1-y0>70?20:10;for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ const tk=[[0,'start'],[c.min,'end']];if(!nr&&c.min>=20)tk.push([Math.round(c.min/2),'middle']);
+ for(const [m,a] of tk)g+=`<text x="${Xf(m)}" y="${H2-4}" text-anchor="${a}">${hm(c.st+m)}</text>`;
+ g+=`<rect x="${Xf(c.min)}" y="${pt}" width="${Math.max(0,Xf(x1)-Xf(c.min))}" height="${H2-pt-pb}" fill="var(--rec)" opacity=".12" rx="4"/><line x1="${Xf(c.min)}" x2="${Xf(c.min)}" y1="${pt}" y2="${H2-pb}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
+ const path=P=>{let d='',pv=-99;for(const [m,v] of P){d+=(m-pv>3?'M':'L')+Xf(m).toFixed(1)+' '+Y(v).toFixed(1);pv=m}return d},post=pts.filter(x=>x[0]>=c.min-1);
+ if(post.length>1)g+=`<path d="${path(post)}" fill="none" stroke="var(--rec)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+ g+=`<path d="${path(pts.filter(x=>x[0]<c.min))}" fill="none" stroke="var(--hrt)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const inW=pts.filter(x=>x[0]>=0&&x[0]<c.min),mx=(inW.length?inW:pts).reduce((a,b)=>b[1]>a[1]?b:a);
+ g+=`<circle cx="${Xf(mx[0])}" cy="${Y(mx[1])}" r="4" fill="var(--hrt)"/><text class="lab" x="${Xf(mx[0])}" y="${Y(mx[1])-8}" text-anchor="${mx[0]>c.min*.85?'end':'middle'}">${mx[1]}</text>`;
+ if(c.rc!=null&&c.he){const a=Xf(c.min),b=Xf(c.min+1),ya=Y(c.he),yb=Y(c.he-c.rc);
+  g+=`<circle cx="${a}" cy="${ya}" r="4" fill="var(--hrt)"/><circle cx="${b}" cy="${yb}" r="4.5" fill="var(--rec)"/><text class="lab" x="${b+7}" y="${yb+4}" style="fill:var(--rec)">−${c.rc}</text>`}
+ s.innerHTML=g;
+ const zi=v=>{const p=v/hmx;return p<.5?-1:p<.6?0:p<.7?1:p<.8?2:p<.9?3:4};
+ f._g={hit:x=>{const m=Math.round(x0+(x-pl)/(W-pl-pr)*(x1-x0));let i=m+2,v=h[i];for(let k=1;k<=2&&!v;k++){if(h[i-k]){i-=k;v=h[i]}else if(h[i+k]){i+=k;v=h[i]}}if(!v)return null;
+  const mm=i-2,z=zi(v),aft=mm>=c.min;
+  return{key:i,gx:Xf(mm),mk:[[Xf(mm),Y(v),aft?'var(--rec)':'var(--hrt)']],ty:Y(v),html:`<div class="d">${hm(c.st+mm)} · ${mm<0?'avant le début':aft?`${mm-c.min+1} min après la fin`:`${mm+1}e minute`}</div><div><i class="sw" style="background:${aft?'var(--rec)':'var(--hrt)'}"></i>FC : <b>${Math.round(v)} bpm</b></div>${z>=0&&!aft&&mm>=0?`<div class="d">Zone ${z+1}</div>`:''}`}}};
+ interact(f)}

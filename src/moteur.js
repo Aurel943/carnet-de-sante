@@ -131,6 +131,14 @@ export function bmrInfo(){const W=weights(),wk=Object.keys(W).sort(),wt=wk.lengt
  if(!wt||!(ht>100)||a==null)return{miss:[!wt&&'ton poids',!(ht>100)&&'ta taille',a==null&&'ton année de naissance'].filter(Boolean)};
  const b=10*wt+6.25*ht-5*a;return{v:Math.round(sx==='h'?b+5:sx==='f'?b-161:b-78),wt,ht,a,sx}}
 
+/* ---------- récupération cardiaque ----------
+   FC à la fin de l'effort moins FC une minute plus tard (estimée à l'import, entraînement par entraînement).
+   Repères courants : sous 12 bpm, récupération lente ; 12 à 20, correcte ; 20 à 30, bonne ; au-delà de 30, excellente. */
+export const hrrLab=v=>v<12?['Lente','var(--str)']:v<20?['Correcte','var(--rec)']:v<30?['Bonne','var(--rec)']:['Excellente','var(--rec)'];
+/* fin d'entraînement assez intense pour que la récupération soit comparable (≥ 60 % de la réserve cardiaque) */
+export const hrrVig=(w,d)=>{const rest=num(H(d).rhr)||60,mx=num(S.health.hrmax)||190;return num(w.he)>=rest+.6*(mx-rest)};
+/* récupérations des `n` derniers jours avant L (exclu : `skip`) : du même type d'entraînement, ou de tous les entraînements soutenus */
+export function hrrHist(L,n=90,skip=null,ty=null){const o=[];for(let i=0;i<n;i++){const d=addD(L,-i);for(const w of H(d).wk||[])if(w!==skip&&w.rc!=null&&(ty?w.ty===ty:hrrVig(w,d)))o.push(w.rc)}return o}
 /* ---------- âge de forme ----------
    Chaque repère donne un écart en années par rapport à l'âge réel :
    - VO2 max et VFC : l'âge auquel la personne médiane du même sexe a cette valeur (normes de population) ;
@@ -167,8 +175,9 @@ export function fitAge(L=hLast()||today()){
  {const s=series('rhr',90);if(s.length>=5){const v=avg(s.slice(0,30).map(x=>x[1]));
   add('rhr','FC au repos',r0(v)+' bpm',clamp((v-62)*.17,-3,6),Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,v<62?'Plus basse que la moyenne : un cœur entraîné bat moins vite au repos.':'Plus haute que la moyenne : l\'endurance la fait baisser en quelques mois.')}}
  // récupération cardiaque à 1 min : sous 12 bpm, le risque double environ ; au-delà de 30, c'est un bon signe
- {const s=series('hrr',90);if(s.length){const v=avg(s.slice(0,5).map(x=>x[1]));
-  add('hrr','Récupération cardiaque',r0(v)+' bpm',v<=12?8:clamp((25-v)*.45,-3,6),Math.min(1,s.length/3)*fresh(daysAgo(s[0][0],L)),s.length,v>=25?'Ton cœur ralentit vite après l\'effort : un signe de bonne forme.':'Ton cœur ralentit lentement après l\'effort ; ça s\'améliore avec l\'endurance.')}}
+ // mesures d'Apple Santé d'abord ; sinon celles qu'Arden estime à la fin des entraînements soutenus (FC minute par minute)
+ {const s0=series('hrr',90),ap=s0.filter(x=>!H(x[0]).hrrE),est=!ap.length,s=est?s0:ap;if(s.length){const v=avg(s.slice(0,5).map(x=>x[1]));
+  add('hrr','Récupération cardiaque',r0(v)+' bpm',v<=12?8:clamp((25-v)*.45,-3,6),Math.min(1,s.length/3)*fresh(daysAgo(s[0][0],L)),s.length,(v>=25?'Ton cœur ralentit vite après l\'effort : un signe de bonne forme.':'Ton cœur ralentit lentement après l\'effort ; ça s\'améliore avec l\'endurance.')+(est?' Estimée par Arden à la fin de tes entraînements.':''))}}
  // pas : environ 1,2 an de moins par tranche de 1 000 pas au-dessus de 7 000, sans bénéfice en plus après 10 000
  {const s=series('st',30);if(s.length>=7){const v=avg(s.map(x=>x[1]));
   add('st','Pas par jour',r0(v),clamp(-(Math.min(v,10000)-7000)/1000*1.2,-3.6,6),Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,v>=8000?'Bien au-dessus du seuil où le bénéfice pour la santé est net.':'Chaque tranche de 1 000 pas en plus compte, même en partant de peu.')}}
