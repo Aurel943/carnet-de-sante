@@ -12,6 +12,8 @@ export const GLOSS=[
  ['deep',/\bProfond\b/,'Sommeil profond','Le plus réparateur pour le corps, surtout en début de nuit. C\'est là que le corps récupère des efforts.'],
  ['core',/\bLéger\b/,'Sommeil léger','La phase la plus longue de la nuit, entre l\'éveil et le sommeil profond. Elle compte aussi pour la récupération.'],
  ['1rm',/\b1RM\b/,'1RM','La charge maximale que tu pourrais soulever une seule fois. Arden l\'estime à partir de tes séries (formule d\'Epley), sans que tu aies à la tenter.'],
+ ['agef',/âge de forme/i,'Âge de forme','L\'âge que « fait » ton corps d\'après ton souffle (VO2 max), ton cœur, ton corps et ton mode de vie, comparés aux personnes du même sexe. Une estimation, pas un diagnostic : elle bouge avec l\'entraînement.'],
+ ['hrr',/récupération cardiaque/i,'Récupération cardiaque','De combien de battements ton cœur ralentit dans la minute qui suit un effort. Plus il ralentit vite, mieux il est entraîné : sous 12 battements, c\'est lent.'],
  ['vo2',/VO2 ?max/i,'VO2 max','La quantité maximale d\'oxygène que ton corps peut utiliser pendant l\'effort, l\'un des meilleurs repères de la forme cardio. Elle progresse avec l\'endurance et le fractionné.'],
  ['zones',/Zones cardiaques/i,'Zones cardiaques','Cinq plages de fréquence cardiaque, de la zone 1 (très facile) à la zone 5 (effort maximal), calculées à partir de ta FC maximale.'],
  ['load',/Charge d'entraînement/i,'Charge d\'entraînement','Tes efforts des 7 derniers jours comparés à ceux dont tu as l\'habitude (28 jours). Augmenter trop vite fait grimper le risque de blessure.'],

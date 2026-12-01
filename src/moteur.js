@@ -130,3 +130,65 @@ export function dailyPts(f,from,to){const o=[];for(let k=from;k<=to;k=addD(k,1))
 export function bmrInfo(){const W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAvg(W,wk[wk.length-1]):null,ht=num(S.set.height),a=ageOf(),sx=S.set.sex;
  if(!wt||!(ht>100)||a==null)return{miss:[!wt&&'ton poids',!(ht>100)&&'ta taille',a==null&&'ton année de naissance'].filter(Boolean)};
  const b=10*wt+6.25*ht-5*a;return{v:Math.round(sx==='h'?b+5:sx==='f'?b-161:b-78),wt,ht,a,sx}}
+
+/* ---------- âge de forme ----------
+   Chaque repère donne un écart en années par rapport à l'âge réel :
+   - VO2 max et VFC : l'âge auquel la personne médiane du même sexe a cette valeur (normes de population) ;
+   - les autres : la hausse ou la baisse de risque observée dans les grandes études de suivi, convertie en années
+     (chez l'adulte, le risque de mortalité double environ tous les 8 ans d'âge : risque relatif R ≈ 8 × log2(R) ans).
+   Moyenne pondérée par l'importance du repère et la qualité de ses mesures, tirée vers l'âge réel quand les données
+   manquent (poids 1 pour « ton âge »). La confiance dit quelle part du modèle complet est soutenue par des mesures
+   nombreuses et récentes. Une estimation à partir de moyennes de population, pas un diagnostic. */
+/* médianes de VO2 max sur tapis par âge (registre FRIEND, mêmes données que le bilan santé) */
+const VO2MED={h:[[25,48.0],[35,42.4],[45,37.8],[55,32.6],[65,28.2],[75,24.4]],f:[[25,37.6],[35,30.2],[45,26.7],[55,23.4],[65,20.0],[75,18.3]]};
+/* VFC (SDNN des mesures de la montre) : médianes approximatives par âge, qui baissent régulièrement avec les années */
+const HRVMED=[[25,60],[35,50],[45,42],[55,36],[65,31],[75,28]];
+/* âge auquel une courbe de médianes (décroissante avec l'âge) vaut v ; prolongée en ligne droite aux deux bouts */
+const eqAge=(c,v)=>{let i=0;if(v<c[c.length-1][1])i=c.length-2;else while(i<c.length-2&&v<c[i+1][1])i++;
+ const [a0,v0]=c[i],[a1,v1]=c[i+1];return clamp(a0+(v-v0)*(a1-a0)/(v1-v0),18,90)};
+const daysAgo=(d,L)=>Math.round((new Date(L+'T12:00')-new Date(d+'T12:00'))/864e5);
+const fresh=g=>g<=30?1:g<=90?.6:g<=180?.3:0;
+/* les repères du modèle complet et leur poids (le VO2 max compte le plus) */
+export const FA_W={vo2:3,rhr:1,hrv:.8,hrr:1,st:.8,ex:.8,sl:.6,reg:.5,body:1};
+const FA_TOT=Object.values(FA_W).reduce((a,b)=>a+b,0);
+export function fitAge(L=hLast()||today()){
+ const by=num(S.set.birth),sex=S.set.sex==='f'?'f':S.set.sex?'h':'';
+ if(!(by>1900)||!sex)return{need:'profil'};
+ const age=Number(L.slice(0,4))-by,it=[];
+ const add=(k,t,v,d,q,n,why)=>{if(q>0&&isFinite(d))it.push({k,t,v,d:clamp(d,-20,20),w:FA_W[k],q:clamp(q,0,1),n,why})};
+ const series=(k,n)=>{const o=[];for(let i=0;i<n;i++){const d=addD(L,-i),x=H(d)[k];if(has(x)&&num(x)>0)o.push([d,num(x)])}return o};
+ const who=(a)=>`${sex==='f'?'une femme':'un homme'} de ${Math.round(a)} ans`;
+ // VO2 max : moyenne des 3 dernières estimations des 6 derniers mois
+ {const s=series('vo2',180);if(s.length){const v=avg(s.slice(0,3).map(x=>x[1])),e=eqAge(VO2MED[sex],v);
+  add('vo2','VO2 max',fx(v)+' ml/kg/min',e-age,Math.min(1,s.length/3)*fresh(daysAgo(s[0][0],L)),s.length,`Comme ${who(e)} en moyenne.`)}}
+ {const s=series('hrv',90);if(s.length>=5){const v=avg(s.slice(0,30).map(x=>x[1])),e=eqAge(HRVMED,v);
+  add('hrv','VFC',r0(v)+' ms',e-age,Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,`Une VFC typique vers ${Math.round(e)} ans. Elle varie beaucoup d'une personne à l'autre : ce repère pèse peu.`)}}
+ // FC au repos : environ 1,7 an de plus par tranche de 10 bpm au-dessus de 62 (risque +16 % par 10 bpm)
+ {const s=series('rhr',90);if(s.length>=5){const v=avg(s.slice(0,30).map(x=>x[1]));
+  add('rhr','FC au repos',r0(v)+' bpm',clamp((v-62)*.17,-3,6),Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,v<62?'Plus basse que la moyenne : un cœur entraîné bat moins vite au repos.':'Plus haute que la moyenne : l\'endurance la fait baisser en quelques mois.')}}
+ // récupération cardiaque à 1 min : sous 12 bpm, le risque double environ ; au-delà de 30, c'est un bon signe
+ {const s=series('hrr',90);if(s.length){const v=avg(s.slice(0,5).map(x=>x[1]));
+  add('hrr','Récupération cardiaque',r0(v)+' bpm',v<=12?8:clamp((25-v)*.45,-3,6),Math.min(1,s.length/3)*fresh(daysAgo(s[0][0],L)),s.length,v>=25?'Ton cœur ralentit vite après l\'effort : un signe de bonne forme.':'Ton cœur ralentit lentement après l\'effort ; ça s\'améliore avec l\'endurance.')}}
+ // pas : environ 1,2 an de moins par tranche de 1 000 pas au-dessus de 7 000, sans bénéfice en plus après 10 000
+ {const s=series('st',30);if(s.length>=7){const v=avg(s.map(x=>x[1]));
+  add('st','Pas par jour',r0(v),clamp(-(Math.min(v,10000)-7000)/1000*1.2,-3.6,6),Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,v>=8000?'Bien au-dessus du seuil où le bénéfice pour la santé est net.':'Chaque tranche de 1 000 pas en plus compte, même en partant de peu.')}}
+ // activité : 150 min par semaine (OMS) = référence ; inactif ≈ +4 ans ; jusqu'à −2,5 ans au-delà de 300 min
+ {const s=vals('ex',L,28,0);if(s.length>=14){const v=s.reduce((a,b)=>a+b,0)/4;
+  add('ex','Activité par semaine',r0(v)+' min',v<150?4*(1-v/150):-Math.min(2.5,(v-150)/150*2),Math.min(1,s.length/28),s.length,v>=150?'Au-dessus des 150 min recommandées par l\'OMS.':'Sous les 150 min recommandées par l\'OMS : marche rapide comprise.')}}
+ {const s=series('sl',30);if(s.length>=7){const v=avg(s.map(x=>x[1]));
+  add('sl','Sommeil moyen',fmtSl(v),v<300?3:v<360?1.5:v<420?.5:v<=540?0:2.5,Math.min(1,s.length/20)*fresh(daysAgo(s[0][0],L)),s.length,v>=420&&v<=540?'Dans les 7 à 9 h recommandées.':v<420?'Sous les 7 h recommandées.':'Au-delà de 9 h de façon habituelle.')}}
+ {const s=vals('sb',L,30,0);if(s.length>=10){const v=sdv(s);
+  add('reg','Régularité du coucher','± '+r0(v)+' min',v<30?-.5:v<60?1:2.5,Math.min(1,s.length/20),s.length,v<30?'Des horaires réguliers : ton horloge interne te dit merci.':'Des horaires qui varient : se coucher à heure fixe aide autant que dormir plus.')}}
+ // corps : tour de taille / taille d'abord (le meilleur repère), sinon masse grasse, sinon IMC
+ {const hgt=num(S.set.height),ms=Object.keys(S.days).filter(d=>d<=L&&S.days[d].m&&num(S.days[d].m.taille)>0).sort(),bf=series('bf',180),W=weights(),wk=Object.keys(W).filter(d=>d<=L).sort();
+  if(ms.length&&hgt>100){const d=ms[ms.length-1],r=num(S.days[d].m.taille)/hgt;add('body','Tour de taille / taille',f2(r),clamp((r-.5)*40,-2,8),fresh(daysAgo(d,L)),ms.length,r<.5?'Sous 0,5 : peu de graisse autour du ventre.':'Au-dessus de 0,5 : c\'est la graisse du ventre qui pèse le plus sur la santé.')}
+  else if(bf.length){const v=bf[0][1],r=sex==='f'?(age<40?[21,32,39]:age<60?[23,33,40]:[24,35,42]):(age<40?[8,19,25]:age<60?[11,21,28]:[13,24,30]);
+   add('body','Masse grasse',fx(v)+' %',v<r[0]?1:v<=r[1]?0:clamp((v-r[1])/(r[2]-r[1])*3,0,6),fresh(daysAgo(bf[0][0],L))*.8,bf.length,v<=r[1]&&v>=r[0]?'Dans la plage saine pour ton âge.':'En dehors de la plage saine pour ton âge.')}
+  else if(wk.length&&hgt>100){const d=wk[wk.length-1],bmi=wAvg(W,d)/(hgt/100)**2;
+   add('body','IMC',fx(bmi),bmi<18.5?2:bmi<25?0:bmi<30?(bmi-25)*.4:clamp(2+(bmi-30)*.6,2,6),fresh(daysAgo(d,L))*.6,wk.length,'L\'IMC ignore les muscles : ton tour de taille serait plus juste.')}}
+ const ws=it.reduce((a,x)=>a+x.w*x.q,0);
+ for(const x of it)x.c=x.w*x.q*x.d/(ws+1);
+ const delta=it.reduce((a,x)=>a+x.c,0),hasVo2=it.some(x=>x.k==='vo2'&&x.q>=.5);
+ let conf=ws/FA_TOT;if(!hasVo2)conf=Math.min(conf,.55);
+ const missing=Object.keys(FA_W).filter(k=>!it.some(x=>x.k===k&&x.q>=.5));
+ return{age,sex,fa:Math.round(age+delta),delta,conf,spread:Math.round(1.5+(1-conf)*6),items:it.sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)),missing,enough:ws>=1.5}}

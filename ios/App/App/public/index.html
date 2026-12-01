@@ -13,8 +13,8 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-  <script type="module" crossorigin src="./assets/main-C4RHFZEv.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/main-DderYfkg.css">
+  <script type="module" crossorigin src="./assets/main-DyUQ6Otc.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-CwBF7oJU.css">
 </head>
 <body>
 <header class="top">
@@ -122,6 +122,7 @@
  <div id="tnote" class="g12"></div>
  <div class="panel g12 recap" id="recap"></div>
  <div class="panel g12"><div class="ph"><h2>Bilan santé</h2><span class="mute small">30 derniers jours</span></div><p class="vd" id="vd-mk"></p><div class="mkrs" id="mkrs"></div><p class="mute small">Repères issus des recommandations courantes (OMS pour l'activité, normes de VO2 max par âge et sexe, etc.), appliqués à tes données. Ce n'est pas un diagnostic : en cas de doute, parles-en à ton médecin.</p></div>
+ <div class="panel g12" id="fa-card" hidden></div>
  <div class="panel g8 adv"><div class="ph"><h2>Ta semaine</h2><span class="mute small" id="wkr"></span></div><p class="vd" id="vd-wk"></p><div id="week" class="scroll"></div></div>
  <div class="panel g4 adv"><h2>Rigueur du suivi</h2><div class="stats" id="rig"></div><p class="mute small">Sur les 14 derniers jours. Plus le suivi est complet, plus les scores et les analyses sont fiables.</p></div>
  <div class="panel g7"><h2>Ce que disent tes données</h2><ul class="ins" id="insights"></ul><p class="mute small">Analyses sur tes 120 derniers jours. Ce sont des associations observées chez toi, pas des preuves de cause à effet ; elles se fiabilisent avec le temps.</p></div>
@@ -144,11 +145,13 @@
  <div class="hg">
   <button class="hr" data-go="nutrition" style="--c:var(--nut)"><i><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 1.5-3 3-3s3 1 3 3"/></svg></i><span><b>Nutrition</b><small>Repas, macros, hydratation, compléments, besoins caloriques</small></span><em>›</em></button>
   <button class="hr" data-go="tendances" style="--c:var(--trn)"><i><svg viewBox="0 0 24 24"><path d="M3 18.5c3.2 0 4-6.5 7-6.5s3.6 3.2 6.2 3.2c2.3 0 3-5.1 4.3-8.2"/></svg></i><span><b>Tendances</b><small>Ta semaine, bilan santé, poids, mensurations, corrélations</small></span><em>›</em></button>
+  <button class="hr" data-act="psub" data-s="forme" style="--c:var(--rec)"><i><svg viewBox="0 0 24 24"><path d="M6.3 17.7a8 8 0 1 1 11.4 0"/><circle cx="17.7" cy="17.7" r="1.4" fill="currentColor" stroke="none"/></svg></i><span><b>Âge de forme</b><small>L'âge de ton corps d'après ton cœur, ton souffle et ton mode de vie</small></span><em>›</em></button>
   <button class="hr" data-act="psub" data-s="dossier" style="--c:var(--hrt)"><i><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></i><span><b>Dossier médical</b><small>Rendez-vous, vaccins, analyses, blessures</small></span><em>›</em></button>
  </div><div class="hg">
   <button class="hr" data-act="psub" data-s="reglages" style="--c:var(--mute)"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></i><span><b>Réglages</b><small>Profil, objectifs, Apple Santé, sauvegarde</small></span><em>›</em></button>
  </div></div>
  <div class="subbar" id="subbar" hidden><button class="btn small" id="subback" data-act="psub" data-s="">‹ Plus</button><h2 id="subt"></h2></div>
+ <div data-sub="forme" hidden id="fage"></div>
  <div data-sub="dossier" hidden>
   <div class="panel"><div class="ph"><h2>Ajouter au dossier</h2><button type="button" class="btn small pri" data-act="medopen" aria-expanded="false">Ajouter</button></div>
    <form id="medf" hidden><div class="grid3"><label>Type<select id="mt"><option>Rendez-vous</option><option>Vaccin</option><option>Analyse</option><option>Blessure</option><option>Note</option></select></label><label>Date<input id="md" type="date" required></label><label>Intitulé<input id="mti" required placeholder="ex. Dentiste, rappel DTP"></label><label>Praticien ou lieu<input id="mw" placeholder="option"></label><label>Prochain rappel<input id="mn" type="date"></label><label>Notes<input id="mno" placeholder="résultats, consignes…"></label></div><button class="btn pri">Ajouter</button></form></div>

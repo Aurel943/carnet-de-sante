@@ -58,6 +58,9 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
 - Code : `src/etat.js` (état, données, caches), `src/moteur.js` (scores et analyses, calculs seuls, jamais de DOM),
   `src/graphiques.js` (SVG), `src/glossaire.js`, `src/haptique.js` ; le reste (vues, événements) dans `src/main.js`.
   Un nouveau calcul va dans `moteur.js` ; une variable modifiée par plusieurs modules ne peut pas être un `let` exporté.
+- Âge de forme (Plus, carte dans Tendances) : `fitAge()` dans `src/moteur.js`. Jamais « âge biologique » (promesse
+  médicale, risque à la validation App Store) ; toujours la confiance et la fourchette, et un message plutôt qu'un chiffre
+  quand les données manquent. Un nouveau repère s'ajoute à `FA_W` (poids) et `FA_HOW` (comment l'obtenir).
 - Montre (appli iOS) : Arden ne lance ni n'arrête jamais l'entraînement de la montre (lecture seule d'Apple Santé, qui
   n'enregistre l'entraînement qu'à la fin). La montre fait foi : sa fin termine la séance Arden avec ses heures (`watchFinish`,
   puis relecture d'Apple Santé). Tant qu'elle enregistre (`watching()`), on ne peut ni terminer ni abandonner dans Arden : on invite

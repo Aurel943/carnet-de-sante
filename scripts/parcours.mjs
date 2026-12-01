@@ -135,6 +135,22 @@ try {
       expect(await page.isHidden('#hub'), 'un raccourci vers une sous-page de Plus doit l\'ouvrir directement');
     });
 
+    await step('âge de forme : un âge, sa confiance, ce qui joue ; carte dans Tendances', async () => {
+      await tab(page, 'plus');
+      await page.click('#hub [data-s="forme"]');
+      await page.waitForSelector('[data-sub="forme"]:not([hidden]) .fan b');
+      const fa = Number(await text(page, '#fage .fan b'));
+      expect(fa >= 20 && fa <= 50, 'âge de forme plausible attendu pour le profil de démo (35 ans) : ' + fa);
+      expect(/Confiance (élevée|moyenne|faible) · \d+ %/.test(await text(page, '#fage .fcf')), 'indice de confiance attendu');
+      expect((await page.$$('#fage .fai')).length >= 5, 'repères attendus dans « Ce qui joue »');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'la page déborde en largeur');
+      await page.evaluate(() => { location.hash = 'tendances'; });
+      await page.waitForSelector('#fa-card:not([hidden])');
+      await page.click('#fa-card [data-s="forme"]');
+      await page.waitForSelector('[data-sub="forme"]:not([hidden]) .fan b');
+      await tab(page, 'aujourdhui');
+    });
+
     await step('Noter → Poids : une petite fenêtre, la pesée gardée', async () => {
       await tab(page, 'aujourdhui');
       await page.click('.tplus'); await page.click('#sheet [data-q="bw"]');
@@ -214,7 +230,7 @@ try {
       await page.click('#subback');
       await page.waitForSelector('#hub:not([hidden])');
       const hub = await page.$$eval('#hub .hr b', (a) => a.map((x) => x.textContent));
-      expect(hub.join('|') === 'Nutrition|Tendances|Dossier médical|Réglages', 'menu Plus : ' + hub.join(', '));
+      expect(hub.join('|') === 'Nutrition|Tendances|Âge de forme|Dossier médical|Réglages', 'menu Plus : ' + hub.join(', '));
     });
 
     await step('onglets de jour : aujourd\'hui au retour, jour gardé entre eux, toucher = revenir', async () => {
@@ -820,6 +836,15 @@ try {
       expect(await page.$eval('[data-act="smode"][data-m="sp"]', (b) => b.classList.contains('on')), 'Noter → Séance doit proposer le sport');
       await page.click('#msl');
       await page.waitForSelector('#msheet', { state: 'hidden' });
+    });
+
+    await step('âge de forme sans données : il le dit, sans inventer de chiffre', async () => {
+      await tab(page, 'plus');
+      await page.click('#hub [data-s="forme"]');
+      await page.waitForSelector('[data-sub="forme"]:not([hidden])');
+      expect(!(await page.$('#fage .fan')), 'pas de chiffre sans données');
+      expect(/année de naissance|Pas encore assez/.test(await text(page, '#fage')), 'message attendu : ' + await text(page, '#fage'));
+      await tab(page, 'aujourdhui');
     });
 
     await step('sans montre : le Résumé parle de ce qu\'on note, une ligne discrète pour Apple Santé', async () => {

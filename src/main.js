@@ -10,7 +10,7 @@ import {demoHealthXML,demoManual,DEMO_PROFILE} from './demo.js';
 import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth} from './healthkit.js';
 import {Capacitor} from '@capacitor/core';
 import {kcalOf,sum,dayIt,S,J,getDay,hLast,hKeys,X,H,done,trackProt,trackMu,GOALS,bump,upsert,LS,pend} from './etat.js';
-import {dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase} from './moteur.js';
+import {dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W} from './moteur.js';
 import {GLSEL,GLOSS} from './glossaire.js';
 import {buzz} from './haptique.js';
 import {uid,zleg,zbar,gauge,gaugeSVG,arcPath,GA0,GSPAN,drawFig,setFig} from './graphiques.js';
@@ -728,7 +728,7 @@ function delFood(k){const d=S.day,D=getDay(d),x=D.items.splice(k,1)[0];put.day(d
  const R14=k=>{let n=0;for(let i=0;i<14;i++)if(k(addD(today(),-i)))n++;return n};let streak=0;for(let i=0;i<400;i++){const d=addD(today(),-i);const j=J(d);if(j.mood||j.energy||j.stress||j.sore)streak++;else if(i>0)break}
  const W=weights(),L=hLast(),rs=[['Nuits suivies',R14(d=>H(d).sl),'montre portée la nuit'],['Repas notés',R14(d=>dayIt(d).length),'jours avec nutrition'],['Check-ins',R14(d=>J(d).mood||J(d).energy),'jours remplis'],['Pesées',R14(d=>W[d]),'jours pesés']];
  $('#rig').innerHTML=rs.map(([t,n,s])=>`<div class="stat"><b style="color:${n>=11?'var(--rec)':n>=6?'var(--str)':'var(--bad)'}">${n} <small>/ 14</small></b><span>${t} · ${s}</span></div>`).join('')+`<div class="stat"><b>${streak} <small>j</small></b><span>série de check-ins en cours</span></div>`+(L?`<div class="stat"><b>${dShort(L)}</b><span>dernières données Apple${today()>addD(L,3)?IMP(' : pense à réimporter',' : synchronise Apple Santé'):''}</span></div>`:'')}
-function renderTrends(){renderMarkers();renderRecap();const e=today(),s0=addD(e,-6),p0=addD(e,-13),p1=addD(e,-7);$('#wkr').textContent=`du ${dShort(s0)} au ${dShort(e)}, vs les 7 jours d'avant`;
+function renderTrends(){renderMarkers();renderFitCard();renderRecap();const e=today(),s0=addD(e,-6),p0=addD(e,-13),p1=addD(e,-7);$('#wkr').textContent=`du ${dShort(s0)} au ${dShort(e)}, vs les 7 jours d'avant`;
  const rng=(a,b)=>{const r=[];for(let d=a;d<=b;d=addD(d,1))r.push(d);return r},A=rng(s0,e),B=rng(p0,p1);
  const hv=(ds,k)=>avg(ds.map(d=>num(H(d)[k])).filter(x=>x>0)),sc=(ds,f)=>avg(ds.map(f).filter(x=>x!=null));
  const nut=(ds,f)=>avg(ds.filter(d=>dayIt(d).length).map(f));
@@ -791,7 +791,7 @@ function renderBody(){const W=weights(),wk=Object.keys(W).sort(),L=hLast()||toda
  $('#ak').innerHTML=kk('st','pas / jour',r0)+kk('ac','kcal actives',r0)+kk('ex',"min d'exercice",r0)+kk('km','km / jour',fx)+kk('fl','étages',r0)}
 
 /* ---------- plus ---------- */
-const SUBT={dossier:'Dossier médical',reglages:'Réglages',apple:'Apple Santé',donnees:'Sauvegarde et confidentialité'};
+const SUBT={forme:'Âge de forme',dossier:'Dossier médical',reglages:'Réglages',apple:'Apple Santé',donnees:'Sauvegarde et confidentialité'};
 function quick(q){$('#sheet').hidden=true;setTimeout(()=>document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px'),0);if(q==='close')return;const go=(h,fn)=>{if(location.hash!=='#'+h)location.hash=h;else route();setTimeout(fn||(()=>{}),150)};
  if(q==='mu'){if(!S.cur){if(!trackMu())startMode='sp';renderStart()}openSheet('seance')}
  else if(q==='food'){S.day=today();openFood(mealNow())}
@@ -807,7 +807,52 @@ function openForm(f,b,focus,open){const F=$(f);open=open??F.hidden;F.hidden=!ope
 const PSUBUP={apple:'reglages',donnees:'reglages'};
 function renderPlus(){setTimeout(syncNav,0);{const up=PSUBUP[psub]||'';$('#subback').dataset.s=up;$('#subback').textContent='‹ '+(up?SUBT[up]:'Plus')}$('#hub').hidden=!!psub;$('#subbar').hidden=!psub;$('#subt').textContent=SUBT[psub]||'';$$('[data-sub]').forEach(x=>x.hidden=x.dataset.sub!==psub);
  const L=hLast();$('#hubapple').textContent=S.set.demo?"Données de démo pour l'instant":HKN?(S.health.src==='hk'?'Connecté · '+syncWhen():'Connecter Apple Santé'):L?`Données jusqu'au ${dShort(L)}${today()>addD(L,3)?' : pense à réimporter':''}`:'Importer tes données (pas encore fait)';
- if(psub==='dossier')renderMed();else if(psub)renderSettings()}
+ if(psub==='dossier')renderMed();else if(psub==='forme')renderFitAge();else if(psub)renderSettings()}
+/* ---------- âge de forme : l'âge du corps d'après le cœur, le souffle, le corps et le mode de vie ---------- */
+const yrs=n=>{const a=Math.abs(n),t=a<10?fx(a):r0(a);return t+(a>=2?' ans':' an')};
+const confLab=c=>c>=.7?'élevée':c>=.45?'moyenne':'faible';
+/* ce qu'il faut pour affiner, repère par repère : une action concrète */
+const FA_HOW={vo2:['VO2 max','Marche vite ou cours 20 min en extérieur avec l\'app Exercice de ta montre : elle estimera ta VO2 max, le repère qui pèse le plus.'],
+ rhr:['FC au repos','Porte ta montre la nuit et la journée : elle mesure ta FC au repos.'],hrv:['VFC','Porte ta montre la nuit : la VFC se mesure pendant le sommeil.'],
+ hrr:['Récupération cardiaque','Après un effort soutenu avec l\'app Exercice, reste debout une minute sans bouger : la montre mesure ta récupération cardiaque.'],
+ st:['Pas','Garde ta montre ou ton iPhone sur toi dans la journée.'],ex:['Activité','Porte ta montre dans la journée : elle compte tes minutes d\'exercice.'],
+ sl:['Sommeil','Porte ta montre la nuit pour suivre ton sommeil.'],reg:['Régularité du coucher','Porte ta montre la nuit pour suivre tes heures de coucher.'],
+ body:['Corps','Note ton tour de taille (bouton + → Mensurations) et ta taille (Réglages) : c\'est le repère le plus juste pour le corps.']};
+function faVerdict(r){const d=r.fa-r.age;
+ return d<=-1?`Ton corps fonctionne comme celui d'une personne de ${r.fa} ans : ${yrs(-d)} de moins que ton âge.`
+  :d>=1?`Ton corps fonctionne comme celui d'une personne de ${r.fa} ans, ${yrs(d)} de plus que ton âge. Ce sont des repères qui bougent vite avec l'entraînement.`
+  :`Ton corps a ton âge : ${r.fa} ans, pile dans la moyenne.`}
+function renderFitCard(){const el=$('#fa-card');if(!el)return;const r=fitAge();
+ if(r.need||!r.enough){el.hidden=true;return}el.hidden=false;
+ el.innerHTML=`<div class="ph"><h2>Âge de forme</h2><span class="mute small">confiance ${confLab(r.conf)}</span></div><p class="vd">${faVerdict(r)}</p><div class="row"><button type="button" class="btn small" data-act="psub" data-s="forme">Voir le détail ›</button></div>`}
+function renderFitAge(){const el=$('#fage'),r=fitAge();
+ if(r.need){el.innerHTML=`<div class="panel"><p class="vd">Pour estimer ton âge de forme, Arden a besoin de ton année de naissance et de ton sexe : les repères se comparent aux personnes de ton âge.</p><div class="row"><button type="button" class="btn pri small" data-act="psub" data-s="reglages">Compléter mon profil</button></div></div>`;return}
+ const pc=Math.round(r.conf*100),lo=r.fa-r.spread,hi=r.fa+r.spread;
+ if(!r.enough){el.innerHTML=`<div class="panel"><p class="vd">Pas encore assez de données pour estimer ton âge de forme sans dire n'importe quoi.</p><p class="mute small">Il faut au moins quelques repères mesurés par ta montre. Voici ce qui aidera le plus :</p>${faHowHTML(r)}</div>`;return}
+ // la règle : de 20 à 80 ans, ta fourchette, ton âge réel (trait) et ton âge de forme (point)
+ const A=Math.max(20,Math.min(r.age,lo)-6),B=Math.min(90,Math.max(r.age,hi)+6),X=a=>((clamp(a,A,B)-A)/(B-A)*100).toFixed(1)+'%';
+ const past=(()=>{const L=hLast();if(!L)return'';const p=fitAge(addD(L,-90));return p.enough&&p.conf>=.4&&!p.need?`Il y a 3 mois : ${p.fa} ans.`:''})();
+ const mx=Math.max(3,...r.items.map(x=>Math.abs(x.d))),wl=w=>w>=2?'compte beaucoup':w>=.9?'compte':'compte peu';
+ el.innerHTML=`<div class="panel fah"><span class="eyebrow">Ton âge de forme</span>
+  <div class="fan"><b>${r.fa}</b><small>ans</small><span class="fdl" style="--c:${r.fa<r.age?'var(--rec)':r.fa>r.age?'var(--str)':'var(--mute)'}">${r.fa===r.age?'ton âge':(r.fa<r.age?'−':'+')+yrs(Math.abs(r.fa-r.age))}</span></div>
+  <p class="vd">${faVerdict(r)}</p>
+  <div class="far" aria-hidden="true"><i class="fab" style="left:${X(lo)};right:calc(100% - ${X(hi)})"></i><i class="fat" style="left:${X(r.age)}"></i><i class="fap" style="left:${X(r.fa)}"></i><span style="left:0">${A}</span><span style="left:${X(r.age)}">${r.age} ans</span><span style="right:0">${B}</span></div>
+  <div class="fcf"><div class="fcb"><i style="width:${pc}%"></i></div><span>Confiance ${confLab(r.conf)} · ${pc} %</span></div>
+  <p class="mute small">Probablement entre ${lo} et ${hi} ans. ${past}</p></div>
+ <div class="panel"><h2>Ce qui joue</h2><p class="vd">${faLever(r)}</p><div class="fai-l">${r.items.map(x=>{const w=(Math.abs(x.d)/mx*50).toFixed(1);
+  return `<div class="fai"><div class="fit"><b>${esc(x.t)}</b><span>${esc(x.v)}</span></div><div class="fdv" aria-hidden="true"><i style="${x.d<0?'right:50%':'left:50%'};width:${w}%;--c:${x.d<0?'var(--rec)':'var(--str)'}"></i></div><em style="--c:${x.d<=-.25?'var(--rec)':x.d>=.25?'var(--str)':'var(--mute)'}">${Math.abs(x.d)<.25?'±0':(x.d<0?'−':'+')+yrs(Math.round(Math.abs(x.d)*10)/10)}</em><p>${esc(x.why)} <span class="mute">${x.n} mesure${x.n>1?'s':''} · ${wl(x.w)}${x.q<.5?' · peu fiable pour l\'instant':''}.</span></p></div>`}).join('')}</div>
+  <p class="mute small">Chaque repère dit à lui seul combien d'années il te donne ou te retire : vers la gauche, il te rajeunit ; vers la droite, il te vieillit. Ton âge de forme en est la moyenne, où la VO2 max compte le plus, ramenée vers ton âge réel quand les mesures manquent.</p></div>
+ ${r.missing.length?`<div class="panel"><h2>Pour affiner</h2><p class="vd">${r.conf>=.7?'Ton estimation est déjà solide.':'Plus de repères, c\'est une estimation plus juste.'} Ce qui aidera le plus :</p>${faHowHTML(r)}</div>`:''}
+ <p class="mute small fa-note">Estimation à partir de moyennes de population et des grandes études de suivi (VO2 max, FC au repos, récupération cardiaque, pas, activité, sommeil, tour de taille), appliquées à tes mesures. Ce n'est pas un diagnostic médical ; les mesures de la montre ont leur marge d'erreur.</p>`}
+function faHowHTML(r){const ks=r.missing.slice().sort((a,b)=>FA_W[b]-FA_W[a]),seen=new Set(),out=[];
+ for(const k of ks){const [t,h]=FA_HOW[k];if(seen.has(h))continue;seen.add(h);out.push(`<li><b>${esc(t)}</b><span>${esc(h)}</span></li>`)}
+ return `<ul class="fhow">${out.slice(0,4).join('')}</ul>`}
+/* « VO2 max », « FC au repos » et « VFC » gardent leurs majuscules */
+const lc=t=>/^[A-Z0-9]{2}/.test(t)?t:t[0].toLowerCase()+t.slice(1);
+function faLever(r){const up=r.items.filter(x=>x.d>=.5).sort((a,b)=>b.c-a.c),dn=r.items.filter(x=>x.d<=-.5).sort((a,b)=>a.c-b.c);
+ if(up.length)return `Ton meilleur levier : ${lc(up[0].t)}${dn.length?`. Ton point fort : ${lc(dn[0].t)}`:''}.`;
+ if(dn.length)return `Ton point fort : ${lc(dn[0].t)}${dn[1]?`, puis ${lc(dn[1].t)}`:''}.`;
+ return 'Aucun repère ne s\'écarte vraiment de la moyenne de ton âge.'}
 function renderMed(){const t=today(),L=S.med.slice().sort((a,b)=>b.date.localeCompare(a.date)),types=['Tout','Rendez-vous','Vaccin','Analyse','Blessure','Note'];
  if(!$('#md').value)$('#md').value=t;
  const li=(m,u)=>{const rp=u&&m.date<t,dd=rp?m.next:m.date;return `<li><span class="num" style="text-align:left">${dShort(dd)}<br><span class="mute small">${dd.slice(0,4)}</span></span><span><span class="tag">${rp?'Rappel · ':''}${esc(m.type)}</span><b>${esc(m.title)}</b>${m.who?` · <span class="mute">${esc(m.who)}</span>`:''}${m.note?`<span class="ml">${esc(m.note)}</span>`:''}${rp?`<span class="ml">Dernière fois : ${dShort(m.date)}/${m.date.slice(0,4)}</span>`:m.next?`<span class="ml">Rappel : ${dShort(m.next)}/${m.next.slice(0,4)}</span>`:''}</span><button class="x" data-act="delMed" data-id="${esc(m.id)}" aria-label="Supprimer">×</button></li>`};
