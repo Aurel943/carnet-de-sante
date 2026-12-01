@@ -874,7 +874,7 @@ const yrs=n=>{const a=Math.abs(n),t=a<10?fx(a):r0(a);return t+(a>=2?' ans':' an'
 const confLab=c=>c>=.7?'élevée':c>=.45?'moyenne':'faible';
 /* ce qu'il faut pour affiner, repère par repère : une action concrète */
 const FA_HOW={vo2:['VO2 max','Marche vite ou cours 20 min en extérieur avec l\'app Exercice de ta montre : elle estimera ta VO2 max, le repère qui pèse le plus.'],
- rhr:['FC au repos','Porte ta montre la nuit et la journée : elle mesure ta FC au repos.'],hrv:['VFC','Porte ta montre la nuit : la VFC se mesure pendant le sommeil.'],
+ rhr:['FC au repos','Porte ta montre la nuit et la journée : elle mesure ta FC au repos.'],
  hrr:['Récupération cardiaque','Termine un entraînement soutenu (course, vélo, fractionné) avec l\'app Exercice et garde ta montre au poignet 2 min après : Arden calcule de combien ton cœur ralentit en une minute.'],
  st:['Pas','Garde ta montre ou ton iPhone sur toi dans la journée.'],ex:['Activité','Porte ta montre dans la journée : elle compte tes minutes d\'exercice.'],
  sl:['Sommeil','Porte ta montre la nuit pour suivre ton sommeil.'],reg:['Régularité du coucher','Porte ta montre la nuit pour suivre tes heures de coucher.'],

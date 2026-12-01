@@ -151,14 +151,15 @@ export function hrrHist(L,n=90,skip=null,ty=null){const o=[];for(let i=0;i<n;i++
 /* médianes de VO2 max sur tapis par âge (registre FRIEND, mêmes données que le bilan santé) */
 const VO2MED={h:[[25,48.0],[35,42.4],[45,37.8],[55,32.6],[65,28.2],[75,24.4]],f:[[25,37.6],[35,30.2],[45,26.7],[55,23.4],[65,20.0],[75,18.3]]};
 /* VFC (SDNN des mesures de la montre) : médianes approximatives par âge, qui baissent régulièrement avec les années */
-const HRVMED=[[25,60],[35,50],[45,42],[55,36],[65,31],[75,28]];
 /* âge auquel une courbe de médianes (décroissante avec l'âge) vaut v ; prolongée en ligne droite aux deux bouts */
 const eqAge=(c,v)=>{let i=0;if(v<c[c.length-1][1])i=c.length-2;else while(i<c.length-2&&v<c[i+1][1])i++;
  const [a0,v0]=c[i],[a1,v1]=c[i+1];return clamp(a0+(v-v0)*(a1-a0)/(v1-v0),18,90)};
 const daysAgo=(d,L)=>Math.round((new Date(L+'T12:00')-new Date(d+'T12:00'))/864e5);
 const fresh=g=>g<=30?1:g<=90?.6:g<=180?.3:0;
 /* les repères du modèle complet et leur poids (le VO2 max compte le plus) */
-export const FA_W={vo2:3,rhr:1,hrv:.8,hrr:1,st:.8,ex:.8,sl:.6,reg:.5,body:1};
+/* pas de VFC : son niveau varie du simple au double entre personnes du même âge (génétique) et ne dit rien de la forme ;
+   elle ne sert qu'à l'Énergie, comparée à ta propre normale */
+export const FA_W={vo2:3,rhr:1,hrr:1,st:.8,ex:.8,sl:.6,reg:.5,body:1};
 const FA_TOT=Object.values(FA_W).reduce((a,b)=>a+b,0);
 export function fitAge(L=hLast()||today()){
  const by=num(S.set.birth),sex=S.set.sex==='f'?'f':S.set.sex?'h':'';
@@ -170,8 +171,6 @@ export function fitAge(L=hLast()||today()){
  // VO2 max : moyenne des 3 dernières estimations des 6 derniers mois
  {const s=series('vo2',180);if(s.length){const v=avg(s.slice(0,3).map(x=>x[1])),e=eqAge(VO2MED[sex],v);
   add('vo2','VO2 max',fx(v)+' ml/kg/min',e-age,Math.min(1,s.length/3)*fresh(daysAgo(s[0][0],L)),s.length,`Comme ${who(e)} en moyenne.`)}}
- {const s=series('hrv',90);if(s.length>=5){const v=avg(s.slice(0,30).map(x=>x[1])),e=eqAge(HRVMED,v);
-  add('hrv','VFC',r0(v)+' ms',e-age,Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,`Une VFC typique vers ${Math.round(e)} ans. Elle varie beaucoup d'une personne à l'autre : ce repère pèse peu.`)}}
  // FC au repos : environ 1,7 an de plus par tranche de 10 bpm au-dessus de 62 (risque +16 % par 10 bpm)
  {const s=series('rhr',90);if(s.length>=5){const v=avg(s.slice(0,30).map(x=>x[1]));
   add('rhr','FC au repos',r0(v)+' bpm',clamp((v-62)*.17,-3,6),Math.min(1,s.length/30)*fresh(daysAgo(s[0][0],L)),s.length,v<62?'Plus basse que la moyenne : un cœur entraîné bat moins vite au repos.':'Plus haute que la moyenne : l\'endurance la fait baisser en quelques mois.')}}
