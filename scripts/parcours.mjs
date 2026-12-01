@@ -701,7 +701,13 @@ try {
       await page.waitForSelector('#fpick:not([hidden])', { timeout: 15000 });
       expect(/Pâte à tartiner/.test(await text(page, '#fpick')), 'produit mémorisé non retrouvé');
       expect(!asked.length, 'Open Food Facts interrogé pour un produit connu');
+      // sur la fiche : « Retour » à gauche (vers la recherche), sans « Fermer » à côté
+      expect(/Retour/.test(await text(page, '#msl')) && !/Fermer|Retour/.test(await text(page, '#msr')), 'la fiche doit avoir « Retour » à gauche et rien à droite');
       await page.click('#msl');
+      await page.waitForSelector('#fpick', { state: 'hidden' });
+      expect(await visible(page, '#fq') && /Fermer/.test(await text(page, '#msl')), '« Retour » doit ramener à la recherche');
+      await page.click('#msl');
+      await page.waitForSelector('#msheet', { state: 'hidden' });
       offline = false;
     });
 

@@ -1287,9 +1287,12 @@ function setupHK(){
 /* ---------- feuilles modales (comme iOS) : séance, aliment ---------- */
 let msKind='',foodMeal='';
 const mealNow=()=>{const hr=new Date().getHours();return hr<11?'Petit-déjeuner':hr<15?'Déjeuner':hr<18?'Collation':'Dîner'};
-function msBar(){const t=$('#mstitle'),l=$('#msl'),r=$('#msr');
+function msBar(){const t=$('#mstitle'),l=$('#msl'),r=$('#msr');l.dataset.act='msclose';l.classList.remove('ms-back');
  if(msKind==='seance'){t.textContent=S.cur?(S.cur.edit?'Modifier la séance':'Séance en cours'):'Nouvelle séance';l.textContent=S.cur?'Fermer':'Annuler';r.innerHTML=!S.cur||watching()?'':`<button type="button" class="ms-btn ms-done" data-act="finish">${S.cur.edit?'OK':'Terminer'}</button>`}
- else if(msKind==='food'){t.textContent=pick&&pick.ek!=null?'Modifier':foodMeal;l.textContent='Fermer';r.innerHTML=pick?(pick.ek==null?'<button type="button" class="ms-btn" data-act="pickback">Retour</button>':''):''}
+ else if(msKind==='food'){t.textContent=pick&&pick.ek!=null?'Modifier':foodMeal;r.innerHTML='';
+  /* fiche d'un aliment : « ‹ Retour » à gauche, comme sur iPhone, vers la recherche ; pas de « Fermer » à côté
+     (toucher hors de la feuille la ferme toujours). Un aliment noté qu'on modifie n'a pas de page avant : « Fermer ». */
+  if(pick&&pick.ek==null){l.textContent='Retour';l.dataset.act='pickback';l.classList.add('ms-back')}else l.textContent='Fermer'}
  else if(msKind==='checkin'){t.textContent=S.day===today()?"Check-in du jour":'Check-in du '+dShort(S.day);l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  else if(msKind==='metric'){t.textContent=(MET[metK]||{}).t||'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  else if(msKind==='wk'){const e=wkEntry();t.textContent=e?wkName(e):'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
