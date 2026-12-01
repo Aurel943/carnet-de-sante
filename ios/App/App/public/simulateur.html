@@ -29,7 +29,8 @@ select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--lin
 .tabs button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;cursor:pointer;font-size:12.5px}
 label.chk{display:flex;gap:8px;align-items:center;font-weight:500;cursor:pointer}
 .stage{flex:1;display:grid;place-items:center;overflow:hidden;position:relative}
-.phone{--w:393px;--h:852px;--r:55px;--bez:12px;position:relative;width:calc(var(--w) + 2*var(--bez));height:calc(var(--h) + 2*var(--bez));border-radius:calc(var(--r) + var(--bez));background:#1b1b1f;padding:var(--bez);
+/* centré en absolu : dans une grille, le téléphone plus haut que la fenêtre débordait en bas avant d'être réduit */
+.phone{--w:393px;--h:852px;--r:55px;--bez:12px;position:absolute;left:50%;top:50%;width:calc(var(--w) + 2*var(--bez));height:calc(var(--h) + 2*var(--bez));border-radius:calc(var(--r) + var(--bez));background:#1b1b1f;padding:var(--bez);
  box-shadow:0 0 0 2px #3a3a40,0 30px 80px rgba(0,0,0,.35);transform-origin:center;flex:none}
 .screen{position:relative;width:100%;height:100%;border-radius:var(--r);overflow:hidden;background:#000}
 iframe{border:0;width:100%;height:100%;display:block;background:#f4f1eb}
@@ -131,7 +132,7 @@ function fit() {
   const d = DEVICES[st.dev], stage = $('#stage');
   const ph = phone.offsetHeight, pw = phone.offsetWidth;
   const k = st.fit ? Math.min(1, (stage.clientHeight - 40) / ph, (stage.clientWidth - 40) / pw) : 1;
-  phone.style.transform = `scale(${k})`;
+  phone.style.transform = `translate(-50%, -50%) scale(${k})`;
   $('#size').textContent = `${d.w} × ${d.h} pt · ${Math.round(k * 100)} %`;
 }
 
