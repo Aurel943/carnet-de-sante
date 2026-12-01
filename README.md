@@ -231,8 +231,13 @@ src/
   healthkit.js          Lecture directe d'Apple Santé dans l'appli iOS (conversion vers l'analyseur)
   healthkit-mock.js     HealthKit simulé, pour le simulateur
   demo.js               Données de démo : faux export Apple Santé + saisies, sur 60 jours
-  main.js               État, stockage, moteur d'interprétation (scores, coach), graphiques SVG,
-                        rendu des vues, premier lancement, sauvegarde et gestion des événements
+  etat.js               État de l'appli et accès aux données (séances, journées, Apple Santé), caches
+  moteur.js             Moteur d'interprétation : scores, charge, références, moniteur, bilan (calculs seuls)
+  graphiques.js         Graphiques SVG : courbes et barres, jauges en arc, hypnogramme, zones cardiaques
+  glossaire.js          Mini-lexique des termes techniques (le « ? »)
+  haptique.js           Retours haptiques (appli iOS)
+  main.js               Rendu des vues, séance en direct, nutrition, stockage, premier lancement,
+                        sauvegarde et gestion des événements
 simulateur.html         Simulateur iPhone pour tester sur ordinateur (outil de développement)
 confidentialite.html    Politique de confidentialité (exigée par l'App Store)
 ios/                    Projet Xcode généré par Capacitor

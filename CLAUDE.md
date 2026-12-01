@@ -51,10 +51,13 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   choisi à l'accueil ou dans Réglages, interrupteurs) décident ; classes `mu-only` / `prot-only` pour masquer, et tout
   nouveau contenu sur la muscu ou les protéines doit en tenir compte. L'objectif pose aussi `goal-<objectif>` sur la
   racine pour mettre en avant ce qui compte (cartes « Ta nuit » et « Ton poids », zones cardiaques dépliées…).
-- Mini-lexique : tout nouveau terme technique visible s'ajoute à `GLOSS` (`src/main.js`), avec une phrase simple ;
+- Mini-lexique : tout nouveau terme technique visible s'ajoute à `GLOSS` (`src/glossaire.js`), avec une phrase simple ;
   le « ? » se pose tout seul sur titres, libellés, légendes et en-têtes de tableau.
 - Séance notée et entraînement de la montre : toujours passer par `dayTrain(d).pair` (séance → entraînement, rapprochés
   par `pairDay()`), jamais par « le premier entraînement du jour », pour ne rien afficher ni compter deux fois.
+- Code : `src/etat.js` (état, données, caches), `src/moteur.js` (scores et analyses, calculs seuls, jamais de DOM),
+  `src/graphiques.js` (SVG), `src/glossaire.js`, `src/haptique.js` ; le reste (vues, événements) dans `src/main.js`.
+  Un nouveau calcul va dans `moteur.js` ; une variable modifiée par plusieurs modules ne peut pas être un `let` exporté.
 - Module natif `ios/App/App/HealthSyncPlugin.swift` : `query` (lecture par période) et `startLive` / `stopLive` (FC et
   calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle). Toute méthode native
   ajoutée doit aussi exister dans `src/healthkit-mock.js` (simulateur, tests `?ios=1`) ; le Swift n'est pas compilable

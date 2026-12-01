@@ -9,11 +9,13 @@ import {loadCiqual,searchFoods,forGrams,lookupOFF,validCode,startScanner} from '
 import {demoHealthXML,demoManual,DEMO_PROFILE} from './demo.js';
 import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth} from './healthkit.js';
 import {Capacitor} from '@capacitor/core';
-import {Haptics,ImpactStyle,NotificationType} from '@capacitor/haptics';
+import {kcalOf,sum,dayIt,S,J,getDay,hLast,hKeys,X,H,done,trackProt,trackMu,GOALS,bump,upsert,LS,pend} from './etat.js';
+import {dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase} from './moteur.js';
+import {GLSEL,GLOSS} from './glossaire.js';
+import {buzz} from './haptique.js';
+import {uid,zleg,zbar,gauge,gaugeSVG,arcPath,GA0,GSPAN,drawFig,setFig} from './graphiques.js';
 
-const S={set:clone(DEF),sessions:[],days:{},med:[],cur:null,health:{upd:'',d:{}},detail:{d:{}},day:today()};
 let mode='load',resumed=false,histN=6,sv,tt,startMode='mu',medFlt='Tout',psub='',sleepTrend='sl',sleepPer=30;
-const LS='carnet-muscu-v1',pend=[];
 /* Appli iOS : Apple Santé est lu directement (HealthKit) au lieu d'un fichier d'export. */
 let HKN=false,hkBusy=false;const IMP=(web,ios)=>HKN?ios:web;
 
@@ -74,254 +76,10 @@ const save=()=>P(()=>{if(saveT)return;saveT=requestAnimationFrame(()=>{saveT=0;l
 const flushSave=()=>{if(saveT){cancelAnimationFrame(saveT);saveT=0;lsSave()}};addEventListener('pagehide',flushSave);addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
 const put={set:save,sess:save,delSess:save,med:save,delMed:save,health:save,detail:save,day:save};
 for(const k in put){const f=put[k];put[k]=(...a)=>{bump();return f(...a)}}
-function upsert(o){const i=S.sessions.findIndex(s=>s.id===o.id);if(i<0)S.sessions.push(o);else S.sessions[i]=o}
-let DV=0,_dv=-1,_done=[],_idx=new Map();const bump=()=>{DV++};
-const memo=fn=>{let v=-1;const m=new Map();return k=>{if(v!==DV){v=DV;m.clear()}if(m.has(k))return m.get(k);const r=fn(k);m.set(k,r);return r}};
-/* Ce que la personne suit. La muscu et les protéines ne sont pas l'objectif de tout le monde : l'objectif choisi
-   (accueil ou Réglages) les allume ou non, deux interrupteurs ajustent. Sans objectif choisi (installations d'avant), tout reste affiché.
-   La muscu s'allume aussi d'elle-même dès qu'une séance de muscu est notée. */
-const GOALS=[['forme','Être en forme'],['poids','Perdre du poids'],['muscle','Prendre du muscle'],['endurance','Endurance'],['sommeil','Mieux dormir']];
-const isB=v=>typeof v==='boolean';
-const trackMu=()=>isB(S.set.trackMu)?S.set.trackMu:!S.set.goal||S.set.goal==='muscle'||done().some(s=>s.kind!=='sport');
-const trackProt=()=>isB(S.set.trackProt)?S.set.trackProt:!S.set.goal||['muscle','poids'].includes(S.set.goal);
 function applyTrack(){const r=document.documentElement;for(const [g] of GOALS)r.classList.toggle('goal-'+g,S.set.goal===g);r.classList.toggle('no-mu',!trackMu());r.classList.toggle('no-prot',!trackProt())}
-const done=()=>{if(_dv!==DV){_dv=DV;_done=S.sessions.filter(s=>!s.open).sort(sortDesc);_idx=new Map();for(const x of _done){const a=_idx.get(x.date);a?a.push(x):_idx.set(x.date,[x])}}return _done};
-const sessOn=d=>{done();return _idx.get(d)||[]};
-const H=d=>S.health.d[d]||{};
-const X=d=>S.detail.d[d]||null;
-const hKeys=()=>Object.keys(S.health.d).sort();
-const hLast=()=>{const k=hKeys();return k[k.length-1]||''};
-const getDay=d=>{const o=S.days[d]||(S.days[d]={items:[],bw:''});if(!o.items)o.items=[];return o};
-const J=d=>(S.days[d]||{}).j||{};
-const dayIt=d=>((S.days[d]||{}).items)||[];
-const sum=(a,k)=>a.reduce((t,x)=>t+num(x[k]),0);
-const kcalOf=x=>num(x.k)||(num(x.p)*4+num(x.g)*4+num(x.l)*9);
 
-/* ---------- moteur d'interprétation ---------- */
-/* Repères tirés des recommandations et des grandes études de cohorte ; ce sont des estimations, pas un diagnostic. */
-const ageOf=()=>{const b=num(S.set.birth);return b>1900?new Date().getFullYear()-b:null};
-function vals(k,d,n,off=1){const v=[];for(let i=off;i<off+n;i++){const x=H(addD(d,-i))[k];if(has(x)&&(k==='tp'||num(x)>0))v.push(num(x))}return v}
-function base(k,d,n=30){const v=vals(k,d,n);return v.length>=3?avg(v):null}
-function winAvg(k,d,n){const v=vals(k,d,n,0);return avg(v)}
-const hvm=()=>!S.set.hvmSet?'apple':['sdnn','apple','rmssd'].includes(S.set.hvm)?S.set.hvm:'apple';const useRm=()=>hvm()==='rmssd'&&!!S.health.rm;const nhrv=d=>{const h=H(d);return hvm()==='apple'?(num(h.hrv)||null):useRm()?(num(h.nrm)||null):(num(h.nhv)||null)};const hvVal=p=>useRm()&&p[2]?p[2]:p[1];const hvLab=()=>hvm()==='apple'?'SDNN journée':useRm()?'RMSSD':'SDNN';
-function nhrvBase(d){const v=[];for(let i=1;i<=30;i++){const x=nhrv(addD(d,-i));if(x)v.push(x)}return v.length>=7?{m:avg(v),s:sdv(v)}:null}
-function weights(){const m={};for(const [d,o] of Object.entries(S.health.d))if(num(o.bw)>0)m[d]=num(o.bw);for(const [d,o] of Object.entries(S.days))if(num(o.bw)>0)m[d]=num(o.bw);return m}
-function wAvg(W,d){const v=[];for(let i=0;i<7;i++){const x=W[addD(d,-i)];if(x)v.push(x)}return avg(v)}
-const isStr=w=>/StrengthTraining|CoreTraining/.test(w.ty);
-/* Une séance notée dans Arden et l'entraînement que la montre a enregistré pendant ce temps sont le même effort :
-   on les rapproche pour que la séance soit complétée par la montre (durée, FC, calories, zones) et que l'effort
-   ne soit compté qu'une fois.
-   1) par l'heure (séances de muscu, chronométrées en direct) : elles se chevauchent (10 min, ou un tiers d'un entraînement court),
-      quel que soit le type choisi sur la montre (Musculation, Entraînement croisé, Autre…) ;
-   2) sinon, pour une séance notée après coup, le même jour, par type compatible, l'entraînement le plus proche.
-   Chaque entraînement ne sert qu'à une séance : deux séances le même jour gardent chacune le leur. */
-const MU_LIKE=/StrengthTraining|CoreTraining|CrossTraining|HighIntensityIntervalTraining|MixedCardio|Other/;
-const sessWin=(s,d)=>{if(!s.t)return null;const a=new Date(s.t);if(iso(a)!==d)return null;const m=a.getHours()*60+a.getMinutes();return[m,m+(num(s.dur||s.min)||60)]};
-function pairDay(d,mu,sp,wks){const pair=new Map(),used=new Set(),all=[...mu,...sp];
- const ov=(s,w)=>{const x=sessWin(s,d);if(!x||!has(w.st))return 0;return Math.max(0,Math.min(x[1],w.st+num(w.min))-Math.max(x[0],w.st))};
- const cand=[];for(const s of mu)for(const w of wks){const o=ov(s,w);if(o>0&&o>=Math.min(10,num(w.min)/3))cand.push([o,s,w])}
- cand.sort((a,b)=>b[0]-a[0]);for(const [,s,w] of cand)if(!pair.has(s.id)&&!used.has(w)){pair.set(s.id,w);used.add(w)}
- for(const s of all){if(pair.has(s.id))continue;const x=sessWin(s,d);
-  const c=wks.filter(w=>!used.has(w)&&(s.kind==='sport'?(WT[w.ty]||'')===s.type:MU_LIKE.test(w.ty)));if(!c.length)continue;
-  const w=x?c.slice().sort((a,b)=>Math.abs((has(a.st)?a.st:x[0])-x[0])-Math.abs((has(b.st)?b.st:x[0])-x[0]))[0]:c[0];pair.set(s.id,w);used.add(w)}
- return{pair,used}}
-function dayTrain_(d){
- const ss=sessOn(d),mu=ss.filter(s=>s.kind!=='sport'),sp=ss.filter(s=>s.kind==='sport'),wks=H(d).wk||[];
- const {pair,used}=pairDay(d,mu,sp,wks),att=wks.filter(w=>used.has(w)),ap=wks.filter(w=>!used.has(w));
- const muAtt=new Set(mu.filter(s=>pair.has(s.id)).map(s=>s.id)),spAtt=new Set(sp.filter(s=>pair.has(s.id)).map(s=>s.id));
- const mm=mu.reduce((a,s)=>a+(num(s.dur)||num(pair.get(s.id)?.min)),0);
- const min=mm+sp.reduce((a,s)=>a+num(s.min),0)+ap.reduce((a,w)=>a+num(w.min),0);
- const manual=mu.filter(s=>!muAtt.has(s.id)).reduce((a,s)=>a+(num(s.dur)||60)*(num(s.rpe)||7)/3,0)+sp.filter(s=>!spAtt.has(s.id)).reduce((a,s)=>a+num(s.min)*(num(s.rpe)||6)/3,0);
- const wtr=wks.reduce((a,w)=>a+num(w.tr),0);
- const load=wtr+manual+(wks.length?0:0);
- return{mu,sp,ap,att,pair,min,load,manual,wtr}}
-const dayTrain=memo(dayTrain_);
-function loadOf_(d){const h=H(d),m=dayTrain(d).manual;return has(h.tr)?Math.max(num(h.tr),m):m}
-function effortOf_(d){const h=H(d),t=dayTrain(d);if(!has(h.tr)&&!t.manual&&!t.mu.length&&!t.sp.length)return null;return Math.round(100*(1-Math.exp(-loadOf(d)/110)))}
-function loadSum(d,n){let s=0;for(let i=0;i<n;i++)s+=loadOf(addD(d,-i));return s}
-function acwr(d){const a=loadSum(d,7),c=loadSum(d,28)/4;let n=0;for(let i=0;i<28;i++){const k=addD(d,-i);if(has(H(k).tr)||dayTrain(k).manual)n++}return{a,c,r:c>0&&n>=21?a/c:null,n}}
-function needOf_(d){const T=num(S.set.sleep);let debt=0;for(let i=1;i<=7;i++){const x=num(H(addD(d,-i)).sl);if(x)debt+=Math.max(0,T-x)}const e=effortOf(addD(d,-1))||0;return{T,debt:Math.round(Math.min(60,debt*0.2)),eff:Math.round(e/100*30),need:Math.round(T+Math.min(60,debt*0.2)+e/100*30)}}
-function sleepScore_(d){const h=H(d);if(!h.sl)return null;const c=[],nd=needOf(d);
- c.push(['Durée',clamp(h.sl/nd.need*100,0,100),.4,`${fmtSl(h.sl)} pour un besoin de ${fmtSl(nd.need)}`]);
- const win=has(h.sw)&&has(h.sb)?((h.sw-h.sb+1440)%1440):null,eff=num(h.ef)||(win?h.sl/win:null);
- if(eff)c.push(['Efficacité',clamp((eff-0.70)/0.22*100,0,100),.15,`${r0(eff*100)} % du temps ${h.lat!=null?'au lit':'entre endormissement et réveil'} passé à dormir`]);
- if(h.sd||h.sr){const rp=(num(h.sd)+num(h.sr))/h.sl;c.push(['Récupératrice',clamp((rp-0.15)/0.23*100,0,100),.2,`${r0(rp*100)} % en profond + paradoxal (repère adulte : 35 à 45 %, moins avec l'âge)`])}
- const bt=vals('sb',d,14);if(has(h.sb)&&bt.length>=4){const dv=Math.abs(h.sb-avg(bt));c.push(['Régularité',clamp(100-dv*0.9,0,100),.15,`coucher à ${hhmm(h.sb)}, ${r0(dv)} min de ta moyenne`])}
- if(has(h.wu))c.push(['Continuité',clamp(100-Math.max(0,num(h.wu)-2)*15,0,100),.1,`${h.wu} réveil${h.wu>1?'s':''} dans la nuit${num(h.wu)<=2?' (normal)':''}`]);
- const W=c.reduce((a,x)=>a+x[2],0);return{s:Math.round(c.reduce((a,x)=>a+x[1]*x[2],0)/W),c,nd}}
-function zb(f,d,n=30,minN=7){const b=[];for(let i=1;i<=n;i++){const x=f(addD(d,-i));if(x!=null&&x>0)b.push(x)}return b.length>=minN?{m:avg(b),s:sdv(b),n:b.length}:{n:b.length}}
-function calib(d){const a=zb(nhrv,d).n,b=zb(x=>num(H(x).hrv)||null,d).n;return Math.max(a,b)}
-function recovery_(d){const h=H(d),c=[];
- const v=nhrv(d),lb=zb(x=>{const y=nhrv(x);return y?Math.log(y):null},d);
- if(v&&lb.m!=null){const z=(Math.log(v)-lb.m)/Math.max(lb.s,0.05);c.push(['VFC nocturne',clamp(65+z*15,0,100),.45,`${r0(v)} ms, normale ${r0(Math.exp(lb.m))} ms (${sg(Math.round(z*10)/10)} écart-type)`])}
- else{const db=zb(x=>{const y=num(H(x).hrv);return y?Math.log(y):null},d);if(h.hrv&&db.m!=null){const z=(Math.log(h.hrv)-db.m)/Math.max(db.s,0.05);c.push(['VFC du jour',clamp(65+z*15,0,100),.4,`${h.hrv} ms, normale ${r0(Math.exp(db.m))} ms`])}}
- const rk=h.nmin?'nmin':'rhr',rv=num(h[rk]),rb=zb(x=>num(H(x)[rk])||null,d);if(rv&&rb.m!=null){const z=(rb.m-rv)/Math.max(rb.s,1.5);c.push([rk==='nmin'?'FC min. nocturne':'FC au repos',clamp(65+z*12,0,100),.2,`${r0(rv)} bpm, normale ${r0(rb.m)} bpm`])}
- const sl=sleepScore(d);if(sl)c.push(['Sommeil',sl.s,.25,`score de sommeil ${sl.s}`]);
- const rrb=base('rr',d);if(h.rr&&rrb){const dv=h.rr-rrb;c.push(['Respiration',clamp(85-Math.abs(dv)*35,0,100),.05,`${fx(h.rr)} /min (${sg(Math.round(dv*10)/10)})`])}
- const tb=base('tp',d);if(has(h.tp)&&tb!=null){const dv=num(h.tp)-tb;c.push(['Température',clamp(dv<=0.3?85:85-(dv-0.3)*160,0,100),.05,`${sg(Math.round(dv*100)/100)} °C vs normale`])}
- if(!c.some(x=>/VFC|FC/.test(x[0])))return null;
- const W=c.reduce((a,x)=>a+x[2],0);return{s:Math.round(c.reduce((a,x)=>a+x[1]*x[2],0)/W),c}}
-const loadOf=memo(loadOf_),effortOf=memo(effortOf_),needOf=memo(needOf_),sleepScore=memo(sleepScore_),recovery=memo(recovery_);
-const recLab=s=>s>=67?['Élevée','var(--rec)']:s>=34?['Moyenne','var(--str)']:['Basse','var(--bad)'];
-const effTarget=r=>r==null?null:r>=67?[60,85]:r>=34?[40,65]:[10,40];
-const stressLab=s=>s<10?'Faible':s<20?'Modéré':s<35?'Élevé':'Très élevé';
-function wakeAvg(d){const v=vals('sw',d,14,0);return v.length?avg(v):null}
-
-/* ---------- moniteur de santé ---------- */
-const MON=[['hrv','VFC nocturne','ms',d=>nhrv(d),.05,1],['nmin','FC la plus basse la nuit','bpm',d=>num(H(d).nmin)||null,1.5,-1],['rhr','FC au repos','bpm',d=>num(H(d).rhr)||null,1.5,-1],['dip','Baisse de FC nocturne','%',d=>has(H(d).dip)?num(H(d).dip):null,2,1],['rr','Fréquence respiratoire','/min',d=>num(H(d).rr)||null,.4,0],['o2','Saturation en oxygène','%',d=>num(H(d).o2)||null,.6,1],['tp','Température au poignet','°C',d=>has(H(d).tp)?num(H(d).tp):null,.15,-2]];
-function monitor(d){const out=[];for(const [k,l,u,f,fl,dir] of MON){const v=f(d);if(v==null)continue;const b=[];for(let i=1;i<=30;i++){const x=f(addD(d,-i));if(x!=null)b.push(x)}if(b.length<7)continue;
- const m=avg(b),sd=Math.max(sdv(b),k==='hrv'?m*fl:fl),z=(v-m)/sd,az=Math.abs(z);let lab,col;
- if(az<1.5){lab='Dans ta normale';col='var(--rec)'}else if(dir!==0&&dir!==-2&&z*dir>0){lab=dir>0?'Plus haut que d\'habitude':'Plus bas que d\'habitude';col='var(--trn)'}else if(dir===-2&&z<0){lab='Plus bas que d\'habitude';col='var(--mute)'}else{lab=az<2.5?'Inhabituel':'Très inhabituel';col=az<2.5?'var(--str)':'var(--bad)'}
- out.push({k,l,u,v,m,sd,z,lab,col,warn:az>=1.5&&col!=='var(--trn)'&&col!=='var(--mute)'})}return out}
-const monFmt=(x,v)=>x.k==='tp'?sg(Math.round((v-x.m)*100)/100)+' °C':x.k==='rr'||x.k==='o2'?fx(v)+' '+x.u:r0(v)+' '+x.u;
-/* ---------- bilan santé ---------- */
-function markers(){const L=hLast()||today(),out=[],age=num(S.set.birth)>1900?new Date().getFullYear()-num(S.set.birth):null,sex=S.set.sex,hgt=num(S.set.height),W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAvg(W,wk[wk.length-1]):null;
- const M=(t,v,st,p)=>out.push({t,v,st,p}),OK=['Optimal','var(--rec)'],GD=['Bon','var(--rec)'],MID=['À améliorer','var(--str)'],BAD=['À surveiller','var(--bad)'],NA=['À compléter','var(--mute)'];
- const rhr=winAvg('rhr',L,30);if(rhr)M('FC au repos',r0(rhr)+' bpm',rhr<55?['Athlétique','var(--rec)']:rhr<65?GD:rhr<75?['Correcte','var(--rec)']:rhr<90?MID:BAD,'Chez l\'adulte, 60 à 100 bpm au repos est considéré comme normal ; les sportifs d\'endurance descendent souvent sous 60. Les grandes études de suivi associent une FC de repos plus basse à un meilleur pronostic cardiovasculaire. Une hausse de 5 bpm ou plus pendant plusieurs jours accompagne souvent fatigue, maladie, alcool ou stress.');
- const vo=hKeys().filter(d=>H(d).vo2).map(d=>H(d).vo2);if(vo.length){const v=vo[vo.length-1];if(age&&sex){
-  /* percentiles 25, 50, 75 et 90 de la VO2 max mesurée sur tapis, par âge et par sexe (grande base de données d'épreuves d'effort) */
-  const VT=sex==='f'?{20:[30.5,37.6,44.7,51.3],30:[25.3,30.2,36.1,41.4],40:[22.1,26.7,32.4,38.4],50:[19.9,23.4,27.6,32.0],60:[17.2,20.0,23.8,27.0],70:[15.6,18.3,20.8,23.1]}:{20:[40.1,48.0,55.2,61.8],30:[35.9,42.4,49.2,56.5],40:[31.9,37.8,45.0,52.1],50:[27.1,32.6,39.7,45.6],60:[23.7,28.2,34.5,40.3],70:[20.4,24.4,30.4,36.6]};
-  const th=VT[clamp(Math.floor(age/10)*10,20,70)];const c=v<th[0]?['Sous la moyenne','var(--str)']:v<th[1]?['Moyenne','var(--str)']:v<th[2]?['Bonne','var(--rec)']:v<th[3]?['Très bonne','var(--rec)']:['Excellente','var(--rec)'];
-  M('VO2 max',fx(v)+' ml/kg/min',c,`Parmi ${sex==='f'?'les femmes':'les hommes'} de ton âge testés sur tapis, la moitié dépasse ${fx(th[1])} et 10 % dépassent ${fx(th[3])} ml/kg/min. La capacité cardio-respiratoire est l'un des facteurs les plus fortement liés à l'espérance de vie ; elle progresse avec l'endurance facile et le fractionné. La montre l'estime avec une marge d'erreur de plusieurs points.`)}else M('VO2 max',fx(v)+' ml/kg/min',NA,'Renseigne ton année de naissance et ton sexe (Plus → Réglages) pour situer ta valeur par rapport aux personnes de ton âge.')}
- const nv=[];for(let i=0;i<90;i++){const x=nhrv(addD(L,-i));if(x)nv.push([i,x])}if(nv.length>=20){const a=avg(nv.filter(x=>x[0]<14).map(x=>x[1])),b=avg(nv.filter(x=>x[0]>=14).map(x=>x[1]));if(a&&b){const pc=Math.round((a/b-1)*100);M('Tendance de la VFC',`${r0(a)} ms (${pc>0?'+':''}${pc} %)`,pc>=-5?(pc>=5?['En hausse','var(--rec)']:['Stable','var(--rec)']):pc>=-12?MID:BAD,`Tes 14 dernières nuits comparées aux 2 mois et demi précédents (${hvLab()}). La VFC varie énormément d'une personne à l'autre et baisse avec l'âge : il n'existe pas de bonne valeur universelle, c'est ta tendance qui compte. Une baisse de plusieurs semaines accompagne souvent un stress, un manque de sommeil ou une récupération insuffisante ; une hausse progressive, une meilleure forme.`)}}
- const sl=winAvg('sl',L,30);if(sl)M('Sommeil moyen',fmtSl(sl),sl>=420&&sl<=540?OK:sl>=360?MID:BAD,'Il est recommandé de dormir au moins 7 h par nuit (7 à 9 h chez l\'adulte). Moins de 7 h de façon habituelle est associé à une moins bonne récupération, à un risque cardiométabolique plus élevé et à une humeur dégradée ; plus de 9 h de façon habituelle peut signaler un sommeil de mauvaise qualité ou un problème de santé.');
- const bt=vals('sb',L,30,0);if(bt.length>=10){const v=sdv(bt);M('Régularité du coucher',`± ${r0(v)} min`,v<30?OK:v<60?MID:BAD,'Écart-type de ton heure d\'endormissement. Des horaires réguliers (± 30 min) améliorent la qualité du sommeil et la récupération, même à durée égale.')}
- const st=winAvg('st',L,30);if(st){const old=age!=null&&age>=60,g1=old?6000:8000,g0=old?4000:5000;M('Pas par jour',r0(st),st>=g1?OK:st>=g0?MID:BAD,`Le risque de mortalité baisse nettement quand on marche davantage, jusqu'à environ ${old?'6 000 à 8 000':'8 000 à 10 000'} pas par jour ${old?'après':'avant'} 60 ans ; au-delà, le bénéfice se stabilise. Chaque tranche de 1 000 pas en plus compte, même en partant de peu, et la marche rapide apporte un bénéfice supplémentaire.`)}
- const exs=vals('ex',L,28,0);if(exs.length>=14){const wkm=exs.reduce((a,b)=>a+b,0)/4;M('Activité par semaine',r0(wkm)+' min',wkm>=300?['Excellent','var(--rec)']:wkm>=150?GD:wkm>=75?MID:BAD,'L\'OMS recommande au moins 150 à 300 min d\'activité d\'intensité modérée par semaine (ou 75 à 150 min d\'intensité soutenue), plus au moins 2 séances de renforcement musculaire. Mesuré ici par les minutes d\'exercice de la montre (marche rapide et plus).')}
- if(wt){if(hgt>100){const bmi=wt/(hgt/100)**2;M('IMC',fx(bmi),bmi>=18.5&&bmi<25?GD:bmi<30?MID:BAD,`${fx(wt)} kg pour ${hgt} cm. Chez un pratiquant de musculation, l'IMC surestime souvent l'excès de poids : regarde plutôt ton tour de taille.`)}else M('IMC','–',NA,'Renseigne ta taille (Plus → Réglages) pour calculer ton IMC et ton rapport tour de taille / taille.')}
- const ms=Object.keys(S.days).filter(d=>S.days[d].m&&S.days[d].m.taille).sort();if(ms.length&&hgt>100){const w=S.days[ms[ms.length-1]].m.taille,r=w/hgt;M('Tour de taille / taille',f2(r),r<0.5?OK:r<0.6?MID:BAD,`${fx(w)} cm de tour de taille. Sous 0,5, le risque cardiométabolique est faible ; c'est un meilleur indicateur que l'IMC pour la graisse abdominale.`)}
- const bf=hKeys().filter(d=>H(d).bf).map(d=>H(d).bf);if(bf.length&&sex){const v=bf[bf.length-1],a=age==null?30:age,
-  /* plages selon l'âge et le sexe : [bas, haut de la plage saine, début de l'obésité] */
-  r=sex==='f'?(a<40?[21,32,39]:a<60?[23,33,40]:[24,35,42]):(a<40?[8,19,25]:a<60?[11,21,28]:[13,24,30]);
-  M('Masse grasse',fx(v)+' %',v<r[0]?['Basse','var(--str)']:v<=r[1]?GD:v<r[2]?['Élevée','var(--str)']:BAD,`Plage habituellement considérée comme saine pour ${sex==='f'?'une femme':'un homme'} de ${age==null?'20 à 39':a<40?'20 à 39':a<60?'40 à 59':'60 ans et plus'}${age==null?' ans (renseigne ton année de naissance pour affiner)':a<60?' ans':''} : ${r[0]} à ${r[1]} %. Les balances à impédance ont une marge d'erreur de 3 à 5 points : suis surtout la tendance.`)}
- const pr=[];for(let i=0;i<14;i++){const d=addD(today(),-i);if(dayIt(d).length)pr.push(sum(dayIt(d),'p'))}if(pr.length>=5&&wt&&trackProt()){const gk=avg(pr)/wt;M('Protéines par kg',fx(gk)+' g/kg',gk>=1.6?OK:gk>=1.2?MID:gk>=0.8?['Minimum','var(--str)']:BAD,`${r0(avg(pr))} g par jour en moyenne pour ${fx(wt)} kg. Avec de la musculation, environ 1,6 g/kg par jour suffit à la plupart des gens pour garder ou développer du muscle (jusqu'à 2,2 g/kg en déficit calorique) ; au-delà, le bénéfice est faible. Le minimum pour la santé générale est de 0,8 g/kg.`)}
- const o2=winAvg('o2',L,30);if(o2)M('Saturation nocturne',fx(o2)+' %',o2>=95?OK:o2>=92?MID:BAD,'Au repos, 95 à 100 % est normal, et de brèves baisses la nuit sont fréquentes. Une moyenne nocturne habituellement sous 92-93 %, surtout avec des ronflements ou de la fatigue au réveil, mérite d\'en parler à un médecin (apnées du sommeil). La mesure au poignet est moins précise qu\'un oxymètre au doigt.');
- const rr=winAvg('rr',L,30);if(rr)M('Respiration nocturne',fx(rr)+' /min',rr>=12&&rr<=20?OK:MID,'Chez l\'adulte au repos, 12 à 20 respirations par minute est la norme. Ce qui compte surtout, ce sont les hausses brusques par rapport à ta propre moyenne : elles accompagnent souvent une infection.');
- const dp=winAvg('dip',L,14);if(dp)M('Baisse de FC la nuit',r0(dp)+' %',dp>=10?OK:dp>=5?MID:BAD,'Chez la plupart des gens, la FC baisse d\'environ 10 à 20 % pendant le sommeil par rapport à la journée. Une baisse faible et durable est associée à un moins bon profil cardiovasculaire ; ponctuellement, un repas copieux, l\'alcool, un entraînement tardif ou le stress la réduisent.');
- return out}
-function tdeeEst(){const e=today(),ds=[];for(let i=1;i<=21;i++){const d=addD(e,-i);if(dayIt(d).length)ds.push(d)}if(ds.length<10)return null;const W=weights(),wp=[];for(let i=1;i<=21;i++){const d=addD(e,-i);if(W[d])wp.push([-i,W[d]])}if(wp.length<6)return null;
- const mx=avg(wp.map(p=>p[0])),my=avg(wp.map(p=>p[1])),sxx=wp.reduce((a,p)=>a+(p[0]-mx)**2,0);if(!sxx)return null;const rate=wp.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/sxx;
- const intake=avg(ds.map(d=>dayIt(d).reduce((s,x)=>s+kcalOf(x),0)));return{t:Math.round(intake-rate*7700),intake:Math.round(intake),wk:rate*7,n:ds.length}}
-/* « Calculer pour moi » : les objectifs nutrition tirés de ce qu'Arden sait de toi, du plus fiable au plus approché :
-   dépense réelle (repas + pente du poids), métabolisme de base + calories actives de la montre, dépense Apple,
-   métabolisme de base × 1,45. Puis −450 kcal pour perdre (≈ 0,4 kg par semaine) ou +300 pour prendre, vers le poids visé.
-   Protéines : 1,6 g par kg, le repère des études pour qui fait de la musculation. */
-function nutriCalc(){const W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAvg(W,wk[wk.length-1]):null,b=bmrInfo(),td=tdeeEst(),gw=num(S.set.goalw);
- const ac=[],ap=[];for(let i=1;i<=14;i++){const h=H(addD(today(),-i));if(num(h.ac)>0)ac.push(num(h.ac));if(num(h.bs)>0&&num(h.ac)>0)ap.push(num(h.bs)+num(h.ac))}
- const pa=b.v&&ac.length>=5?[b.v+avg(ac),`ton métabolisme de base (${r0(b.v)} kcal) et tes calories actives des 14 derniers jours (${r0(avg(ac))} kcal en moyenne)`]:ap.length>=5?[avg(ap),`ta dépense des 14 derniers jours selon la montre (${r0(avg(ap))} kcal en moyenne)`]:b.v?[b.v*1.45,`ton métabolisme de base (${r0(b.v)} kcal), pour une activité modérée`]:null;
- /* la dépense réelle n'est fiable que si tout est noté : on ne la garde que si elle concorde avec le corps (± 20 %) */
- const [m,how]=td&&(!pa||Math.abs(td.t-pa[0])/pa[0]<=.2)?[td.t,`ta dépense réelle, mesurée sur 3 semaines à partir de tes repas et de ton poids (${r0(td.t)} kcal par jour)`]:pa||[null,''];
- if(!m)return{miss:b.miss&&b.miss.length?b.miss:['ton poids']};
- const dir=gw&&wt?(gw<wt-0.5?-1:gw>wt+0.5?1:0):0,raw=m+(dir<0?-450:dir>0?300:0),floor=b.v||(S.set.sex==='f'?1200:1500);
- return{kcal:Math.round(Math.max(raw,floor)/50)*50,floor:raw<floor,pf:trackMu()||S.set.goal==='muscle'?1.6:1.2,prot:wt&&trackProt()?Math.round(wt*(trackMu()||S.set.goal==='muscle'?1.6:1.2)/5)*5:null,how,dir,wt,gw}}
-function zones28(){const Z=[0,0,0,0,0];for(let i=0;i<28;i++)for(const w of H(addD(today(),-i)).wk||[])(w.z||[]).forEach((m,j)=>Z[j]+=m);return Z}
-function monotony(d){const L=[];for(let i=0;i<7;i++)L.push(loadOf(addD(d,-i)));const m=avg(L);if(m<5)return null;const s=Math.max(sdv(L),m*0.1);return{mono:m/s,strain:L.reduce((a,b)=>a+b,0)*m/s}}
-function dailyPts(f,from,to){const o=[];for(let k=from;k<=to;k=addD(k,1)){const v=f(k);if(v!=null&&isFinite(v))o.push({x:k,y:Math.round(v*100)/100})}return o}
-/* ---------- graphiques ---------- */
-const ro=new ResizeObserver(es=>es.forEach(e=>drawFig(e.target)));
-function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f)}
-function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return drawDay(f);if(c.type==='hyp')return drawHyp(f);const s=f.querySelector('svg');
- const all=c.series.flatMap(x=>x.pts);f.classList.toggle('nodata',all.length<2);const W=f.clientWidth,H2=f.clientHeight;if(!W)return;
- if(all.length<2){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas encore assez de données';return}
- const span=(Math.max(...all.map(p=>Date.parse(p.x)))-Math.min(...all.map(p=>Date.parse(p.x))))/864e5,hw=c.hw||(span>60?7:3);
- const bands=c.series.filter(se=>se.avg&&se.pts.length>=3).map(se=>({se,b:se.pts.map(q=>{const t=Date.parse(q.x),w=se.pts.filter(z=>Math.abs(Date.parse(z.x)-t)<=hw*864e5+1).map(z=>z.y),m=avg(w),sd=w.length>2?sdv(w):0;return{x:q.x,m,lo:m-sd,hi:m+sd}})}));
- const nar=W<520,pl=nar?34:44,pr=nar?46:56,pt=14,pb=24,xs=all.map(p=>Date.parse(p.x));let ys=all.map(p=>p.y);for(const B of bands)for(const q of B.b)ys.push(q.lo,q.hi);if(has(c.hline))ys=ys.concat(+c.hline);if(c.ymin!=null)ys.push(c.ymin);if(c.ymax!=null)ys.push(c.ymax);if(c.band)ys.push(c.band[0],c.band[1]);
- const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const pad=c.ymin!=null?0:(y1-y0)*.15||Math.max(.5,Math.abs(y1)*.05);y0=c.zero?0:y0-pad;y1+=c.ymax!=null?0:pad;
- const Xf=v=>pl+(v-x0)/((x1-x0)||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/((y1-y0)||1))*(H2-pt-pb),fm=c.fmt||(y1>=10000?v=>fx(v/1000)+' k':fx);
- const step=Math.pow(10,Math.floor(Math.log10(((y1-y0)||1)/4))),st=c.step?(Math.ceil((y1-y0)/5/c.step)*c.step):([1,2,2.5,5,10].map(m=>m*step).find(m=>(y1-y0)/m<=5)||step*10);
- let g='';if(c.band)g+=`<rect x="${pl}" width="${W-pl-pr}" y="${Y(c.band[1])}" height="${Math.max(0,Y(c.band[0])-Y(c.band[1]))}" fill="var(--ink)" opacity=".06" rx="4"/><line x1="${pl}" x2="${W-pr}" y1="${Y(c.band[0])}" y2="${Y(c.band[0])}" stroke="var(--mute)" stroke-dasharray="3 4"/><line x1="${pl}" x2="${W-pr}" y1="${Y(c.band[1])}" y2="${Y(c.band[1])}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
- for(let v=Math.ceil(y0/st)*st;v<=y1+1e-9;v+=st)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end">${fm(Math.round(v*1000)/1000)}</text>`;
- const xl=[[x0,'start'],[x1,'end']];if(!nar)xl.push([(x0+x1)/2,'middle']);
- for(const [v,a] of xl)g+=`<text x="${Xf(v)}" y="${H2-4}" text-anchor="${a}">${dShort(iso(new Date(v)))}</text>`;
- if(has(c.hline))g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(+c.hline)}" y2="${Y(+c.hline)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".45"/>`;
- const avgs=[];
- const smooth=P=>{if(P.length<2)return'';let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d};
- for(const {se,b} of bands){avgs.push([se,avg(se.pts.map(p=>p.y)),b]);const up=b.map(q=>[Xf(Date.parse(q.x)),Y(q.hi)]),dn=b.map(q=>[Xf(Date.parse(q.x)),Y(q.lo)]).reverse(),mid=b.map(q=>[Xf(Date.parse(q.x)),Y(q.m)]);
-  g+=`<path d="${smooth(up)} L${dn[0][0].toFixed(1)} ${dn[0][1].toFixed(1)} ${smooth(dn).replace(/^M[^C]*/,'')} Z" fill="${se.col}" opacity=".14"/><path d="${smooth(mid)}" fill="none" stroke="${se.col}" stroke-width="${nar?7:10}" stroke-linecap="round" opacity=".16"/><path d="${smooth(mid)}" fill="none" stroke="${se.col}" stroke-width="1.5" opacity=".45"/>`}
- const lastY=[];
- for(const se of c.series){if(!se.pts.length)continue;const px=se.pts.map(p=>[Xf(Date.parse(p.x)),Y(p.y)]);
-  if(se.bars){const bw=Math.max(2,(W-pl-pr)/Math.max(1,(x1-x0)/864e5+1)*.7);g+=px.map(([a,b])=>`<rect x="${(a-bw/2).toFixed(1)}" y="${b.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,Y(Math.max(y0,0))-b).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${se.col}" opacity="${se.op||.85}"/>`).join('')}
-  if(se.dots)g+=px.map(([a,b])=>`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${se.r||3}" fill="${se.col}" opacity="${se.op||1}"/>`).join('');
-  if(!se.bars&&se.line!==false&&px.length>1)g+=`<path d="${px.map((p,i)=>(i&&Date.parse(se.pts[i].x)-Date.parse(se.pts[i-1].x)<2.5*864e5?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="${se.col}" stroke-width="${se.w||2.5}" stroke-linejoin="round" stroke-linecap="round"${se.dash?' stroke-dasharray="5 4"':''}/>`;
-  if(se.last){const [a,b]=px[px.length-1],l=se.pts[se.pts.length-1];let ty=b+5;for(const o of lastY)if(Math.abs(o-ty)<15)ty=o+(ty>=o?15:-15);lastY.push(ty);g+=`<circle cx="${a}" cy="${b}" r="4.5" fill="${se.col}"/><text class="lab" x="${a+8}" y="${ty}">${fm(l.y)}</text>`}}
- s.innerHTML=g;
- const maps=c.series.map(se=>new Map(se.pts.map(p=>[p.x,p.y]))),dates=[...new Set(all.map(p=>p.x))].sort(),dx=dates.map(x=>Xf(Date.parse(x))),tfd=c.tf||(v=>fm(v)+(c.unit?' '+c.unit:''));
- f._g={hit:x=>{let bi=-1,bd=Infinity;for(let i=0;i<dx.length;i++){const q=Math.abs(dx[i]-x);if(q<bd){bd=q;bi=i}}if(bi<0||bd>40)return null;const dt=dates[bi],gx=dx[bi],rows=[],mk=[];
-  c.series.forEach((se,i)=>{const v=maps[i].get(dt);if(v==null)return;mk.push([gx,Y(v),se.col]);rows.push(`<div><i class="sw" style="background:${se.col}"></i>${se.name?esc(se.name)+' : ':''}<b>${esc((se.tf||tfd)(v))}</b></div>`)});
-  if(!rows.length)return null;const key=dt;for(const [se,m,b] of avgs){const q=b.find(z=>z.x===dt),tf2=se.tf||tfd;if(q)rows.push(`<div class="d">Plage habituelle (±${hw} j) : ${esc(tf2(q.lo))} à ${esc(tf2(q.hi))}</div>`);const v=maps[c.series.indexOf(se)].get(dt);if(v!=null)rows.push(`<div class="d">${esc(se.name||'')} vs moyenne de la période (${esc((se.tf||tfd)(m))}) : <b>${v-m>0?'+':''}${esc((se.df||c.df||se.tf||tfd)(Math.abs(v-m))).replace(/^/,v-m<0?'−':'')}</b></div>`)}return{key,gx,mk,ty:Math.min(...mk.map(m=>m[1])),html:`<div class="d">${esc(dLong(dt))}</div>${rows.join('')}${c.band?`<div class="d">ta normale : ${esc(fm(c.band[0]))} à ${esc(fm(c.band[1]))}</div>`:''}`}}};
- interact(f)}
-function interact(f){if(f._i)return;f._i=1;const ov=document.createElement('div');ov.className='ov';f.appendChild(ov);
- const hide=()=>{ov.innerHTML='';if(f._lk!=null){f._lk=null;if(f._d&&f._d.onScrub)f._d.onScrub(null)}};
- const move=e=>{const g=f._g;if(!g)return hide();const r=f.getBoundingClientRect(),x=e.clientX-r.left,res=g.hit(x,e.clientY-r.top);if(!res)return hide();
-  if(res.key!==f._lk){f._lk=res.key;if(e.pointerType!=='mouse')buzz();if(f._d&&f._d.onScrub)f._d.onScrub(res.key)}
-  ov.innerHTML=(res.gx!=null?`<i class="guide" style="left:${res.gx}px"></i>`:'')+(res.mk||[]).map(m=>`<i class="mk" style="left:${m[0]}px;top:${m[1]}px;background:${m[2]}"></i>`).join('')+`<div class="tip">${res.html}</div>`;
-  const t=ov.querySelector('.tip'),tw=t.offsetWidth,th=t.offsetHeight,ax=res.gx??x;let lx=ax+14;if(lx+tw>r.width)lx=ax-14-tw;t.style.left=Math.max(0,lx)+'px';t.style.top=clamp((res.ty??(e.clientY-r.top))-th-10,0,Math.max(0,r.height-th))+'px'};
- f.addEventListener('pointermove',move);f.addEventListener('pointerdown',move);f.addEventListener('pointerleave',hide);f.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hide()});f.addEventListener('pointercancel',hide)}
-function drawDay(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,H2=f.clientHeight;if(!W)return;const h=c.h||[];const pts=h.map((v,i)=>v?[i*15+7.5,v]:null).filter(Boolean);f.classList.toggle('nodata',pts.length<4);
- if(pts.length<4){f._g=null;s.innerHTML='';f.dataset.empty=hKeys().length?'Pas de courbe cardiaque pour ce jour. Le détail minute par minute est gardé pour les 35 derniers jours.':'Pas encore de fréquence cardiaque';return}
- const pl=34,pr=10,pt=10,pb=22,ys=pts.map(p=>p[1]),y0=Math.min(...ys)-5,y1=Math.max(...ys)+5,Xf=m=>pl+m/1440*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H2-pt-pb);
- let g='';for(const [a,b] of c.sleep||[])g+=`<rect x="${Xf(a)}" y="${pt}" width="${Math.max(1,Xf(b)-Xf(a))}" height="${H2-pt-pb}" fill="var(--slp)" opacity=".13" rx="6"/>`;
- (c.stress||[]).forEach((v,i)=>{if(v>=30)g+=`<rect x="${Xf(i*60)}" y="${H2-pb-6}" width="${Xf(60)-Xf(0)-1}" height="6" fill="var(--str)" opacity="${clamp(v/100,.3,1)}" rx="2"/>`});
- for(const [a,b] of c.wk||[])g+=`<rect x="${Xf(a)}" y="${pt}" width="${Math.max(2,Xf(b)-Xf(a))}" height="${H2-pt-pb}" fill="var(--eff)" opacity=".18" rx="6"/>`;
- const st=y1-y0>60?20:10;for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
- for(let hh=0;hh<=24;hh+=W<520?6:3)g+=`<text x="${Xf(hh*60)}" y="${H2-4}" text-anchor="${hh===0?'start':hh===24?'end':'middle'}">${hh}h</text>`;
- let p='',prev=-99;for(const [m,v] of pts){p+=(m-prev>46?'M':'L')+Xf(m).toFixed(1)+' '+Y(v).toFixed(1);prev=m}
- g+=`<path d="${p}" fill="none" stroke="var(--hrt)" stroke-width="2" stroke-linejoin="round"/>`;
- const mx=pts.reduce((a,b)=>b[1]>a[1]?b:a),mn=pts.reduce((a,b)=>b[1]<a[1]?b:a);
- g+=`<circle cx="${Xf(mx[0])}" cy="${Y(mx[1])}" r="4" fill="var(--hrt)"/><text class="lab" x="${Xf(mx[0])}" y="${Y(mx[1])-8}" text-anchor="middle">${mx[1]}</text><text class="lab" x="${Xf(mn[0])}" y="${Y(mn[1])+16}" text-anchor="middle">${mn[1]}</text>`;
- s.innerHTML=g;
- f._g={hit:x=>{const m=clamp((x-pl)/(W-pl-pr)*1440,0,1439);let i=Math.floor(m/15),v=h[i];for(let k=1;k<=2&&!v;k++){if(h[i-k]){i-=k;v=h[i]}else if(h[i+k]){i+=k;v=h[i]}}
-  const inS=(c.sleep||[]).some(([a,b])=>m>=a&&m<b),inW=(c.wk||[]).some(([a,b])=>m>=a&&m<b),hh=Math.floor(m/60),sv=(c.stress||[])[hh];if(!v&&!inS&&!inW)return null;
-  return{key:i,gx:Xf(i*15+7.5),mk:v?[[Xf(i*15+7.5),Y(v),'var(--hrt)']]:[],ty:v?Y(v):40,html:`<div class="d">${hm(i*15)} – ${hm(i*15+15)}</div>${v?`<div><i class="sw" style="background:var(--hrt)"></i>FC moyenne : <b>${v} bpm</b></div>`:''}${inS?'<div><i class="sw" style="background:var(--slp)"></i>Sommeil</div>':''}${inW?'<div><i class="sw" style="background:var(--eff)"></i>Entraînement</div>':''}${sv?`<div><i class="sw" style="background:var(--str)"></i>Stress entre ${hh}h et ${hh+1}h : <b>${sv} / 100</b></div>`:''}`}}};
- interact(f)}
-function drawHyp(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,H2=f.clientHeight;if(!W)return;const sg2=c.segs||[];f.classList.toggle('nodata',!sg2.length);
- if(!sg2.length){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas de détail pour cette nuit';return}
- const a0=Math.min(...sg2.map(x=>x[0]))-10,a1=Math.max(...sg2.map(x=>x[1]))+10,pl=nar(W)?44:64,pr=nar(W)?36:46,Xf=m=>pl+(m-a0)/(a1-a0)*(W-pl-pr);
- const lanes=[['Éveil','var(--awake)'],['REM','var(--rem)'],['Léger','var(--core)'],['Profond','var(--deep)']],top=8,lh=Math.min(34,(H2*.5-top)/4),code2lane={0:0,1:1,2:2,3:3,4:2};
- let g='';lanes.forEach(([n],i)=>g+=`<text x="${pl-8}" y="${top+i*lh+lh/2+4}" text-anchor="end">${n}</text><line x1="${pl}" x2="${W-pr}" y1="${top+i*lh+lh/2}" y2="${top+i*lh+lh/2}" stroke="var(--line)" stroke-dasharray="2 4"/>`);
- const sorted=sg2.slice().sort((x,y)=>x[0]-y[0]);let prevL=null,prevX=null;
- for(const [a,b,cd] of sorted){const L=code2lane[cd]??2,y=top+L*lh+4,col=cd===4?'color-mix(in srgb,var(--slp) 45%,var(--field))':lanes[L][1];
-  if(prevL!=null&&Math.abs(Xf(a)-prevX)<3)g+=`<line x1="${Xf(a)}" x2="${Xf(a)}" y1="${top+Math.min(prevL,L)*lh+lh/2}" y2="${top+Math.max(prevL,L)*lh+lh/2}" stroke="var(--line)" stroke-width="1.5"/>`;
-  g+=`<rect x="${Xf(a).toFixed(1)}" y="${y}" width="${Math.max(1.5,Xf(b)-Xf(a)).toFixed(1)}" height="${lh-8}" rx="4" fill="${col}"/>`;prevL=L;prevX=Xf(b)}
- const b0=top+4*lh+18,b1=H2-22;
- const nh=c.nh||[],hp=nh.map((v,i)=>v?[c.nh0+i*5+2.5,v]:null).filter(Boolean).filter(p=>p[0]>=a0&&p[0]<=a1),nv=(c.nv||[]).filter(p=>p[0]>=a0&&p[0]<=a1).map(p=>[p[0],hvVal(p)]);
- if(hp.length>1){const ys=hp.map(p=>p[1]),y0=Math.min(...ys)-3,y1=Math.max(...ys)+3,Y=v=>b0+(1-(v-y0)/(y1-y0))*(b1-b0);
-  g+=`<text x="${pl-8}" y="${b0+8}" text-anchor="end" style="fill:var(--hrt)">${Math.round(y1)}</text><text x="${pl-8}" y="${b1}" text-anchor="end" style="fill:var(--hrt)">${Math.round(y0)}</text>`;
-  let p='',pv=-99;for(const [m,v] of hp){p+=(m-pv>16?'M':'L')+Xf(m).toFixed(1)+' '+Y(v).toFixed(1);pv=m}g+=`<path d="${p}" fill="none" stroke="var(--hrt)" stroke-width="2" stroke-linejoin="round"/>`;
-  const mn=hp.reduce((x,y)=>y[1]<x[1]?y:x);g+=`<circle cx="${Xf(mn[0])}" cy="${Y(mn[1])}" r="4" fill="var(--hrt)"/><text class="lab" x="${Xf(mn[0])}" y="${Y(mn[1])+16}" text-anchor="middle">${mn[1]} bpm</text>`}
- if(nv.length){const vs=nv.map(p=>p[1]),v0=Math.min(...vs)*.85,v1=Math.max(...vs)*1.1,Y=v=>b0+(1-(v-v0)/((v1-v0)||1))*(b1-b0);
-  g+=`<text x="${W-pr+6}" y="${b0+8}" style="fill:var(--mind)">${Math.round(v1)}</text><text x="${W-pr+6}" y="${b1}" style="fill:var(--mind)">${Math.round(v0)}</text>`;
-  g+=nv.map(([m,v])=>`<circle cx="${Xf(m).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="5" fill="var(--mind)" stroke="var(--panel)" stroke-width="2"/>`+(nv.length<=12?`<text class="lab" x="${Xf(m).toFixed(1)}" y="${(Y(v)-9).toFixed(1)}" text-anchor="middle" style="fill:var(--mind)">${Math.round(v)}</text>`:'')).join('')}
- g+=`<text x="${pl-8}" y="${(b0+b1)/2+4}" text-anchor="end">FC</text><line x1="${pl}" x2="${W-pr}" y1="${b0-8}" y2="${b0-8}" stroke="var(--line)"/>`;
- const step=(a1-a0)>540||nar(W)?120:60;for(let m=Math.ceil(a0/step)*step;m<=a1;m+=step)g+=`<text x="${Xf(m)}" y="${H2-4}" text-anchor="middle">${hhmm(m)}</text>`;
- s.innerHTML=g;
- const SN=['Éveil','Paradoxal (REM)','Léger','Profond','Endormi (phase non détaillée)'],SC=['var(--awake)','var(--rem)','var(--core)','var(--deep)','var(--slp)'];
- f._g={hit:x=>{const m=a0+(x-pl)/(W-pl-pr)*(a1-a0);if(m<a0||m>a1)return null;const inn=sorted.filter(([a,b])=>m>=a&&m<b),sx=inn.find(q=>q[2]===0)||inn[0];
-  const hv=(c.nh||[])[Math.round((m-c.nh0-2.5)/5)];let pv=null,bd=21;for(const p of nv){const q=Math.abs(p[0]-m);if(q<bd){bd=q;pv=p}}if(!sx&&!hv&&!pv)return null;
-  return{key:Math.round(m),gx:Xf(m),mk:[],ty:top+lh*2,html:`<div class="d">${hhmm(m)}</div>${sx?`<div><i class="sw" style="background:${SC[sx[2]]}"></i>${SN[sx[2]]} : <b>${hhmm(sx[0])} – ${hhmm(sx[1])}</b> (${fmtSl(sx[1]-sx[0])})</div>`:''}${hv?`<div><i class="sw" style="background:var(--hrt)"></i>FC : <b>${hv} bpm</b></div>`:''}${pv?`<div><i class="sw" style="background:var(--mind)"></i>VFC ${hvLab()} à ${hhmm(pv[0])} : <b>${r0(pv[1])} ms</b></div>`:''}`}}};
- interact(f)}
-const nar=W=>W<520;
-/* Jauges d'Arden : arc ouvert de 270° (ouverture en bas), dégradé du ton profond au ton clair dessiné
-   en petits segments, curseur clair au bout ; remplissage animé quand la valeur change. */
-let ringN=0;const ringSeen=new Map();
-const GA0=Math.PI*.75,GSPAN=Math.PI*1.5;
-const arcPath=(cx,cy,r,b0,b1)=>{const P=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)],[x0,y0]=P(b0),[x1,y1]=P(b1);return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${b1-b0>Math.PI?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
-function arcRing(cx,cy,r,w,p,col,id,shadow=true,a0=-Math.PI/2,span=2*Math.PI){if(!(p>0))return'';p=Math.min(p,0.9995);
- const a1=a0+p*span,N=Math.max(2,Math.ceil(p*(r>20?90:36))),dk=`color-mix(in oklab, ${col} 82%, #000)`,lt=`color-mix(in oklab, ${col} 66%, #fff)`,
-  mix=t=>`color-mix(in oklab, ${dk} ${Math.round((1-t)*100)}%, ${lt})`,P=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)],f=v=>v.toFixed(2);
- let g='';for(let k=0;k<N;k++){const s0=a0+(a1-a0)*k/N,s1=Math.min(a1,a0+(a1-a0)*(k+1)/N+0.01),[x0,y0]=P(s0),[x1,y1]=P(s1);g+=`<path d="M${f(x0)} ${f(y0)}A${r} ${r} 0 0 1 ${f(x1)} ${f(y1)}" style="stroke:${mix((k+.5)/N*p)}" stroke-width="${w}" fill="none"/>`}
- const [sx,sy]=P(a0),[ex,ey]=P(a1),dx=Math.cos(a1+Math.PI/2)*w*.22,dy=Math.sin(a1+Math.PI/2)*w*.22;
- return `<circle cx="${f(sx)}" cy="${f(sy)}" r="${w/2}" style="fill:${mix(0)}"/>${g}${shadow&&p>.04?`<circle cx="${f(ex+dx)}" cy="${f(ey+dy)}" r="${w/2}" fill="#000" opacity=".3" filter="url(#${id}b)"/>`:''}<circle cx="${f(ex)}" cy="${f(ey)}" r="${w/2}" style="fill:${mix(p)}"/>${shadow?`<circle cx="${f(ex)}" cy="${f(ey)}" r="${(w*.2).toFixed(2)}" fill="#fff" opacity=".92"/>`:''}`}
-function gaugeSVG(v,col,unit,max=100,key,zone){const r=56,w=10,cy=74,p=v==null?0:clamp(v/max,0,1),id='rg'+(++ringN);
- const an=!!key&&p>0&&ringSeen.get(key)!==p&&!matchMedia('(prefers-reduced-motion: reduce)').matches;if(key)ringSeen.set(key,p);
- const tick=a=>{const c=Math.cos(a),s=Math.sin(a);return `<line x1="${(70+(r-w/2-5)*c).toFixed(2)}" y1="${(cy+(r-w/2-5)*s).toFixed(2)}" x2="${(70+(r-w/2-2)*c).toFixed(2)}" y2="${(cy+(r-w/2-2)*s).toFixed(2)}" stroke="${col}" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>`};
- return `<svg viewBox="0 0 140 142" aria-hidden="true"><defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="gw0"/><stop offset="1" class="gw1"/></linearGradient><filter id="${id}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2"/></filter>${an?`<mask id="${id}m"><path class="ringgrow" d="${arcPath(70,cy,r,GA0-.2,GA0+GSPAN+.2)}" fill="none" stroke="#fff" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/></mask>`:''}</defs><circle class="gw" cx="70" cy="${cy}" r="67" fill="url(#${id}w)"/><path d="${arcPath(70,cy,r,GA0,GA0+GSPAN)}" fill="none" stroke="${col}" stroke-opacity=".15" stroke-width="${w}" stroke-linecap="round"/>${zone?zoneArc(70,cy,r,w,zone,col,max):[.25,.5,.75].map(t=>tick(GA0+GSPAN*t)).join('')}<g${an?` mask="url(#${id}m)"`:''}>${arcRing(70,cy,r,w,p,col,id,true,GA0,GSPAN)}</g><text class="gv${an?' cnt':''}" x="70" y="${cy+11}" text-anchor="middle"${an?` data-to="${Math.round(v)}"`:''}>${v==null?'–':an?0:Math.round(v)}</text>${unit?`<text class="gu" x="70" y="${cy+r*.71+4}" text-anchor="middle">${unit}</text>`:''}</svg>`}
-/* zone conseillée : bande plus soutenue sur la piste, bornée par deux traits */
-function zoneArc(cx,cy,r,w,[lo,hi],col,max=100){const b0=GA0+GSPAN*lo/max,b1=GA0+GSPAN*hi/max,edge=a=>{const c=Math.cos(a),s=Math.sin(a);return `<line x1="${(cx+(r-w/2-1)*c).toFixed(2)}" y1="${(cy+(r-w/2-1)*s).toFixed(2)}" x2="${(cx+(r+w/2+1)*c).toFixed(2)}" y2="${(cy+(r+w/2+1)*s).toFixed(2)}" stroke="${col}" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`};
- return `<path class="gz" d="${arcPath(cx,cy,r,b0,b1)}" fill="none" stroke="${col}" stroke-opacity=".32" stroke-width="${w}"/>${edge(b0)}${edge(b1)}`}
-function gauge(v,col,label,sub,link,unit='%',big,zone){return `<${link?'button':'div'} class="gauge${big?' big':''}"${link?` data-go="${link}"`:''}>${gaugeSVG(v,col,unit,100,label+'|'+S.day+(big?'|b':''),zone)}<b>${label}</b><span>${sub||''}</span></${link?'button':'div'}>`}
-const zbar=z=>{const t=(z||[]).reduce((a,b)=>a+b,0);return t?`<div class="zb">${z.map((m,i)=>m?`<i style="width:${m/t*100}%;background:${ZC[i]}"></i>`:'').join('')}</div>`:''};
-const zleg=z=>`<div class="zl">${(z||[]).map((m,i)=>m?`<span><i style="--c:${ZC[i]}"></i>Z${i+1} ${m} min</span>`:'').join('')}</div>`;
+/* Ailleurs : l'état et les données (etat.js), les scores, le moniteur et le bilan (moteur.js),
+   les graphiques SVG (graphiques.js), le mini-lexique (glossaire.js), les retours haptiques (haptique.js). */
 
 /* ---------- la voix d'Arden : titre du jour, plan, ciel ---------- */
 /* Dépense : minutes d'effort modéré (≈ 1,5 de charge cardiaque par minute, comme un footing en zone 2) pour entrer dans la zone */
@@ -421,7 +179,7 @@ function renderDayNav(){const d=S.day,v0=cur(),rel=d===today()?"Aujourd'hui":d==
 }
 
 /* ---------- frise de la semaine : mini-barres par jour (trois sur le résumé, une sur chaque thème) ---------- */
-function barsSVG(bars){const sz=34,n=bars.length,w=n>1?5.5:9,gap=n>1?3.5:0,x0=(sz-(n*w+(n-1)*gap))/2,top=3,H=28,id='rw'+(++ringN);
+function barsSVG(bars){const sz=34,n=bars.length,w=n>1?5.5:9,gap=n>1?3.5:0,x0=(sz-(n*w+(n-1)*gap))/2,top=3,H=28,id=uid('rw');
  return `<svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true">${bars.map(([v,col],i)=>{const p=v==null?0:clamp(v/100,0,1),x=x0+i*(w+gap),h=p>0?Math.max(w,p*H):0,g=id+'g'+i;
   return `<rect x="${x}" y="${top}" width="${w}" height="${H}" rx="${w/2}" fill="${col}" fill-opacity=".16"/>${h?`<linearGradient id="${g}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:color-mix(in oklab, ${col} 82%, #000)"/><stop offset="1" style="stop-color:color-mix(in oklab, ${col} 70%, #fff)"/></linearGradient><rect x="${x}" y="${(top+H-h).toFixed(2)}" width="${w}" height="${h.toFixed(2)}" rx="${w/2}" fill="url(#${g})"/>`:''}`}).join('')}</svg>`}
 /* Frise : un toucher long sur un jour montre ses chiffres dans une bulle, au-dessus du doigt ; relâcher la referme sans changer de jour */
@@ -458,12 +216,6 @@ function emptyHTML(v){if(!EMPTY[v])return'';const [c,ic,t,p]=EMPTY[v];
  return `<div class="emptyv" style="--c:${c}"><i><svg viewBox="0 0 24 24">${ic}</svg></i><h3>${t}</h3><p>${p}</p><div class="row">${HKN?'<button type="button" class="btn pri" data-act="hkauth">Connecter Apple Santé</button>':'<button type="button" class="btn pri" data-act="psub" data-s="apple">Importer Apple Santé</button>'}<button type="button" class="btn" data-act="demoTry">Essayer avec la démo</button></div>${v==='aujourdhui'?'<button type="button" class="btn ghost nowl" data-act="nowatch">Pas de montre ? Commence par tes repas et ton poids</button>':''}</div>`}
 
 /* ---------- calories brûlées : métabolisme de base + calories actives ---------- */
-/* Métabolisme de base par la formule de Mifflin-St Jeor (la plus fiable chez l'adulte selon les études
-   comparatives) : poids moyen des 7 dernières pesées, taille, âge, sexe. Sans profil complet, on se rabat
-   sur l'énergie au repos d'Apple Santé. */
-function bmrInfo(){const W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAvg(W,wk[wk.length-1]):null,ht=num(S.set.height),a=ageOf(),sx=S.set.sex;
- if(!wt||!(ht>100)||a==null)return{miss:[!wt&&'ton poids',!(ht>100)&&'ta taille',a==null&&'ton année de naissance'].filter(Boolean)};
- const b=10*wt+6.25*ht-5*a;return{v:Math.round(sx==='h'?b+5:sx==='f'?b-161:b-78),wt,ht,a,sx}}
 function burnOf(d){const h=H(d),b=bmrInfo(),t=today(),now=new Date(),fr=d===t?(now.getHours()*60+now.getMinutes())/1440:d>t?0:1;
  const basal=b.v?b.v*fr:has(h.bs)?num(h.bs):null,active=num(h.ac);
  if(basal==null&&!active)return null;return{basal:basal||0,active,total:(basal||0)+active,src:b.v?'calc':'apple',fr,b}}
@@ -898,7 +650,7 @@ function pushItem(x,m){const d=S.day,o={...cleanItem(x),m:m||foodMeal||mealNow()
 function quickAdd(x,m){const o=pushItem(x,m),d=S.day,D=getDay(d),k=D.items.length-1;buzz('ok');renderNutri();if(msKind==='food')renderFoodSearch();
  toast(`${o.n} · ${r0(o.k)} kcal`,()=>{const i=D.items.indexOf(o);if(i>=0)D.items.splice(i,1);put.day(d);renderNutri();if(msKind==='food')renderFoodSearch()});return k}
 /* arc des calories : mangé sur l'objectif, le reste en grand au centre */
-function kcalArc(eat,goal){const r=78,cx=100,cy=100,p=goal?clamp(eat/goal,0,1):0,over=goal&&eat>goal?clamp((eat-goal)/goal,0,.25):0,id='ka'+(++ringN);
+function kcalArc(eat,goal){const r=78,cx=100,cy=100,p=goal?clamp(eat/goal,0,1):0,over=goal&&eat>goal?clamp((eat-goal)/goal,0,.25):0,id=uid('ka');
  return `<svg viewBox="0 0 200 178" class="karc" aria-hidden="true"><defs><linearGradient id="${id}g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:color-mix(in oklab,var(--nut) 80%,#000)"/><stop offset="1" style="stop-color:color-mix(in oklab,var(--nut) 70%,#fff)"/></linearGradient></defs>
  <path d="${arcPath(cx,cy,r,GA0,GA0+GSPAN)}" fill="none" stroke="var(--nut)" stroke-opacity=".14" stroke-width="16" stroke-linecap="round"/>
  ${p>0?`<path d="${arcPath(cx,cy,r,GA0,GA0+GSPAN)}" fill="none" stroke="url(#${id}g)" stroke-width="16" stroke-linecap="round" class="kfill" pathLength="100" style="--len:${(p*100).toFixed(1)}"/>`:''}
@@ -1266,27 +1018,6 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
 {const fit=()=>{const r=document.documentElement;r.style.setProperty('--hh',$('.top').offsetHeight+'px');};fit();addEventListener('resize',fit);setTimeout(fit,300)}
 /* ---------- mini-lexique : un « ? » à côté des termes techniques, une phrase pour les comprendre ----------
    Posé tout seul sur les titres, libellés, légendes et en-têtes de tableau, une fois par terme et par écran. */
-const GLOSS=[
- ['sdnn',/\b(SDNN|RMSSD)\b/,'SDNN et RMSSD','Deux façons de calculer la VFC. SDNN, celle d\'Apple : l\'écart entre les intervalles de battements. RMSSD : la variation d\'un battement au suivant, la mesure la plus utilisée pour la récupération.'],
- ['vfc',/\bVFC\b/,'VFC','Variabilité de la fréquence cardiaque : les petites variations de temps entre deux battements. Plus elle est haute par rapport à ta normale, mieux ton corps a récupéré. C\'est son évolution qui compte, pas le chiffre brut.'],
- ['dip',/Baisse de FC/i,'Baisse de FC nocturne','De combien ton cœur ralentit la nuit par rapport à la journée. Une baisse de 10 à 20 % est habituelle ; elle diminue après un repas tardif, de l\'alcool ou un entraînement le soir.'],
- ['rhr',/FC (au |de )?repos/i,'FC au repos','Ton cœur au calme, mesuré par la montre quand tu ne bouges pas depuis un moment. Plus basse, c\'est en général le signe d\'un cœur entraîné ; une hausse de plusieurs jours peut signaler fatigue ou maladie.'],
- ['spo2',/SpO₂|Saturation en oxygène/i,'SpO₂','Saturation en oxygène : la part d\'oxygène transportée par ton sang. Entre 95 et 100 % est normal ; elle baisse un peu la nuit.'],
- ['rr',/Fréquence respiratoire/i,'Fréquence respiratoire','Tes respirations par minute pendant le sommeil. Elle varie très peu d\'une nuit à l\'autre : une hausse nette peut précéder une infection.'],
- ['tp',/Température au poignet/i,'Température au poignet','L\'écart de température de ta peau la nuit par rapport à ta normale, pas ta température exacte. Une hausse de plus de 0,5 °C peut accompagner une infection, l\'alcool ou une chambre chaude.'],
- ['rem',/Paradoxal/i,'Sommeil paradoxal (REM)','Le sommeil des rêves. Il aide la mémoire et l\'humeur, et se concentre en fin de nuit : se coucher tard ou se lever tôt le raccourcit.'],
- ['deep',/\bProfond\b/,'Sommeil profond','Le plus réparateur pour le corps, surtout en début de nuit. C\'est là que le corps récupère des efforts.'],
- ['core',/\bLéger\b/,'Sommeil léger','La phase la plus longue de la nuit, entre l\'éveil et le sommeil profond. Elle compte aussi pour la récupération.'],
- ['1rm',/\b1RM\b/,'1RM','La charge maximale que tu pourrais soulever une seule fois. Arden l\'estime à partir de tes séries (formule d\'Epley), sans que tu aies à la tenter.'],
- ['vo2',/VO2 ?max/i,'VO2 max','La quantité maximale d\'oxygène que ton corps peut utiliser pendant l\'effort, l\'un des meilleurs repères de la forme cardio. Elle progresse avec l\'endurance et le fractionné.'],
- ['zones',/Zones cardiaques/i,'Zones cardiaques','Cinq plages de fréquence cardiaque, de la zone 1 (très facile) à la zone 5 (effort maximal), calculées à partir de ta FC maximale.'],
- ['load',/Charge d'entraînement/i,'Charge d\'entraînement','Tes efforts des 7 derniers jours comparés à ceux dont tu as l\'habitude (28 jours). Augmenter trop vite fait grimper le risque de blessure.'],
- ['ton',/\bTonnage\b/i,'Tonnage','Le poids total soulevé : charge × répétitions, additionné sur toutes tes séries.'],
- ['stz',/Stress estimé/i,'Stress estimé','Calculé à partir de ta fréquence cardiaque et de ta VFC dans la journée, hors efforts physiques. Il mesure la tension du corps, pas ce que tu ressens.'],
- ['bmr',/Métabolisme de base/i,'Métabolisme de base','L\'énergie que ton corps dépense au repos, juste pour fonctionner : 60 à 70 % de la dépense d\'une journée.'],
- ['fc',/\bFC\b/,'FC','Fréquence cardiaque : le nombre de battements de ton cœur par minute.'],
-];
-const GLSEL='.panel>h2,.ph>h2,.mr .n,.lg>span,.cr>span:first-child,.mkr .t2>span:first-child,.kpis span,th,.eyebrow';
 function glossify(root){const seen=new Set([...root.querySelectorAll('.glq')].map(b=>b.dataset.g));
  for(const el of root.querySelectorAll(GLSEL)){if(el.querySelector('.glq')||el.closest('button,a,label,select,.adv:not(.deep-on *)'))continue;
   const tn=[...el.childNodes].filter(n=>n.nodeType===3),own=tn.map(n=>n.textContent).join(' ');
@@ -1682,13 +1413,6 @@ const DEEP={nutrition:'Besoins caloriques réels, protéines sur 14 jours',somme
 function applyDeep(){const D=S.set.deep||{};$$('.deep').forEach(b=>{const v=b.dataset.v,on=!!D[v];$('#v-'+v).classList.toggle('deep-on',on);b.setAttribute('aria-expanded',on);
  b.innerHTML=`<span><b>Analyse détaillée</b><small>${DEEP[v]}</small></span><em>${on?'Masquer':'Afficher'}</em>`})}
 
-/* ---------- retours haptiques (appli iOS uniquement) ---------- */
-function buzz(k='sel'){if(!Capacitor.isNativePlatform())return;try{
- if(k==='ok')Haptics.notification({type:NotificationType.Success});
- else if(k==='warn')Haptics.notification({type:NotificationType.Warning});
- else if(k==='light')Haptics.impact({style:ImpactStyle.Light});
- else if(k==='med')Haptics.impact({style:ImpactStyle.Medium});
- else Haptics.selectionChanged()}catch(e){}}
 
 /* ---------- barre de titre compacte : le grand titre se replie en défilant (comme iOS) ---------- */
 function navTitle(){const v=cur();return v==='aujourdhui'?(S.day===today()?"Aujourd'hui":dLong(S.day)):['sommeil','recuperation','effort','nutrition'].includes(v)?$('#dtitle').textContent:v==='tendances'?'Tendances':psub?(SUBT[psub]||'Plus'):'Plus'}
