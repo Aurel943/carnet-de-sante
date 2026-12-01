@@ -566,6 +566,29 @@ try {
       await page.mouse.move(b.x + b.width * 0.5, b.y - 60);
       await page.waitForTimeout(100);
       expect(await text(page, '#mdet .mhead') === h0, 'l\'en-tête ne revient pas à la moyenne');
+      // au doigt : parcourir de côté puis monter le doigt garde le détail, la page ne défile pas ;
+      // monter d'abord fait défiler la page
+      const cdp = await ctx.newCDPSession(page);
+      const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const st = () => page.evaluate(() => document.querySelector('#msheet .ms-body:not([hidden])').scrollTop);
+      const tip = () => page.evaluate(() => !!document.querySelector('#mfig .ov .tip'));
+      const c = await (await page.$('#mfig')).boundingBox(), cx = c.x + c.width * 0.4, cy = c.y + c.height * 0.5;
+      // iOS fait défiler la page tant qu'on ne l'en empêche pas : chaque mouvement doit être retenu par le graphique
+      await page.evaluate(() => { window.__tm = []; addEventListener('touchmove', (e) => window.__tm.push(e.defaultPrevented), { passive: true }); });
+      let s0 = await st();
+      await touch('touchStart', cx, cy);
+      for (const [dx, dy] of [[8, 0], [16, 0], [24, 0], [26, -30], [28, -70], [30, -120], [32, -160]]) { await touch('touchMove', cx + dx, cy + dy); await page.waitForTimeout(16); }
+      await page.waitForTimeout(150);
+      expect(await tip(), 'le détail disparaît quand le doigt monte');
+      expect(await st() === s0, 'la page défile pendant qu\'on parcourt le graphique');
+      expect(await page.evaluate(() => window.__tm.length && window.__tm.every(Boolean)), 'des mouvements du doigt laissent la page défiler : ' + JSON.stringify(await page.evaluate(() => window.__tm)));
+      await touch('touchEnd'); await page.waitForTimeout(100);
+      expect(!(await tip()), 'le détail reste affiché après avoir levé le doigt');
+      s0 = await st(); await page.evaluate(() => { window.__tm = []; });
+      await touch('touchStart', cx, cy);
+      for (const dy of [-8, -20, -40, -70, -100, -140]) { await touch('touchMove', cx + 1, cy + dy); await page.waitForTimeout(16); }
+      await touch('touchEnd'); await page.waitForTimeout(400);
+      expect(await st() > s0 && !(await page.evaluate(() => window.__tm.some(Boolean))), 'glisser vers le haut d\'abord doit faire défiler la page');
       await page.click('#msr [data-act="msclose"]');
     });
     await ctx.close();

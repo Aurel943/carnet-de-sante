@@ -43,7 +43,17 @@ export function interact(f){if(f._i)return;f._i=1;const ov=document.createElemen
   if(res.key!==f._lk){f._lk=res.key;if(e.pointerType!=='mouse')buzz();if(f._d&&f._d.onScrub)f._d.onScrub(res.key)}
   ov.innerHTML=(res.gx!=null?`<i class="guide" style="left:${res.gx}px"></i>`:'')+(res.mk||[]).map(m=>`<i class="mk" style="left:${m[0]}px;top:${m[1]}px;background:${m[2]}"></i>`).join('')+`<div class="tip">${res.html}</div>`;
   const t=ov.querySelector('.tip'),tw=t.offsetWidth,th=t.offsetHeight,ax=res.gx??x;let lx=ax+14;if(lx+tw>r.width)lx=ax-14-tw;t.style.left=Math.max(0,lx)+'px';t.style.top=clamp((res.ty??(e.clientY-r.top))-th-10,0,Math.max(0,r.height-th))+'px'};
- f.addEventListener('pointermove',move);f.addEventListener('pointerdown',move);f.addEventListener('pointerleave',hide);f.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hide()});f.addEventListener('pointercancel',hide)}
+ f.addEventListener('pointermove',move);f.addEventListener('pointerdown',move);f.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});f.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hide()});f.addEventListener('pointercancel',hide);
+ /* Au doigt, comme dans Santé : le premier mouvement décide. De côté (ou après un appui d'un instant), on parcourt le
+    graphique et la page ne défile plus jusqu'à ce qu'on lève le doigt, même si le doigt monte ou descend ensuite ;
+    vers le haut ou le bas d'abord, la page défile normalement. */
+ let t0=null,lock=null;
+ f.addEventListener('touchstart',e=>{if(e.touches.length!==1){lock='page';return}const t=e.touches[0];t0={x:t.clientX,y:t.clientY,at:performance.now()};lock=null},{passive:true});
+ f.addEventListener('touchmove',e=>{if(!t0||lock==='page')return;
+  if(!lock){const t=e.touches[0],dx=Math.abs(t.clientX-t0.x),dy=Math.abs(t.clientY-t0.y);
+   if((dx>=6&&dx>=dy*.8)||(performance.now()-t0.at>220&&dx+dy<14))lock='fig';else if(dy>=6){lock='page';hide();return}else return}
+  if(e.cancelable)e.preventDefault()},{passive:false});
+ const end=()=>{t0=null;lock=null};f.addEventListener('touchend',end);f.addEventListener('touchcancel',end)}
 export function drawDay(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,H2=f.clientHeight;if(!W)return;const h=c.h||[];const pts=h.map((v,i)=>v?[i*15+7.5,v]:null).filter(Boolean);f.classList.toggle('nodata',pts.length<4);
  if(pts.length<4){f._g=null;s.innerHTML='';f.dataset.empty=hKeys().length?'Pas de courbe cardiaque pour ce jour. Le détail minute par minute est gardé pour les 35 derniers jours.':'Pas encore de fréquence cardiaque';return}
  const pl=34,pr=10,pt=10,pb=22,ys=pts.map(p=>p[1]),y0=Math.min(...ys)-5,y1=Math.max(...ys)+5,Xf=m=>pl+m/1440*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H2-pt-pb);
