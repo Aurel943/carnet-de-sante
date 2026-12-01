@@ -508,7 +508,7 @@ function renderEditor(){const c=S.cur;if(!c)return renderStart();
  $('#editor').innerHTML=`<div class="panel">${c.edit?'':`<div class="live" id="live" aria-live="off"><div class="lvt"><span>Séance</span><b id="lvT">0:00</b></div><div class="lvh" id="lvH" hidden><div class="lvn"><i class="beat" aria-hidden="true"></i><b id="lvHr">–</b><small>bpm</small></div><div class="lvs"><span class="lvz" id="lvZ"></span><small class="lvage" id="lvAge"></small></div></div><div class="lvk" id="lvK" hidden><b id="lvKc">0</b><small>kcal</small></div><p class="lvw mute small" id="lvW" hidden></p></div>`}<div class="edh"><input id="cn" class="tin" value="${esc(c.name)}" aria-label="Nom de la séance">${dateRow('cd',c.date)}${rpeHTML('crpe',c.rpe)}</div>
  <p class="mute small" id="svst">Enregistrement automatique</p><div>${c.ex.map(exHTML).join('')}</div>
  <button class="btn wide" data-act="addEx">+ Ajouter un exercice</button>
- <p class="wnote" id="wnote"><span class="beat" aria-hidden="true"></span>Ta montre enregistre cette séance. Arrête l'entraînement sur ta montre : Arden terminera la séance tout seul.</p><div class="foot"><button class="btn pri" data-act="finish">${c.edit?'Enregistrer':'Terminer la séance'}</button><button class="btn ghost" data-act="discard">${c.edit?'Supprimer la séance':'Abandonner'}</button></div>${c.edit?'':'<button type="button" class="wlater" data-act="finish">Terminer ici sans attendre la montre</button>'}</div>`;
+ <p class="wnote" id="wnote"><span class="beat" aria-hidden="true"></span>Ta montre enregistre cette séance : pour la terminer, arrête l'entraînement sur ta montre. Arden s'arrêtera avec elle, avec ses heures.</p><div class="foot"><button class="btn pri" data-act="finish">${c.edit?'Enregistrer':'Terminer la séance'}</button><button class="btn ghost" data-act="discard">${c.edit?'Supprimer la séance':'Abandonner'}</button></div></div>`;
  c.ex.forEach((e,i)=>updateHint(i));if(msKind==='seance'){msBar();liveStart()}liveTick()}
 /* ---------- en direct pendant la séance : chrono, FC et zone, calories actives ----------
    Apple Santé prévient dès qu'une mesure de la montre arrive sur l'iPhone (requête ouverte, pas de relecture en boucle) ;
@@ -594,7 +594,9 @@ function startSession(tid){const name=($('#nn')?.value||'').trim(),date=$('#nd')
  if(wkFor&&wkFor.live){S.cur.t=wkFor.t;S.cur.date=wkFor.d;wkFor=null}
  if(wkFor){const w=wkFor;wkFor=null;S.cur.date=w.d;if(w.st!==''){const t=new Date(w.d+'T00:00');t.setMinutes(+w.st);S.cur.t=t.getTime()}S.cur.dur=w.min}
  saveCur();renderEditor();if(!tid)$('.exn')?.focus()}
-async function finish(opt={}){const c=S.cur;if(!c)return;clearTimeout(sv);const watchOn=!opt.watch&&!c.edit&&!!(live&&live.last&&Date.now()/1000-live.last<180);
+async function finish(opt={}){const c=S.cur;if(!c)return;
+ /* la montre enregistre : c'est elle qui termine (sinon deux heures de fin différentes) ; si elle se tait 2 min, « Terminer » revient */
+ if(!opt.watch&&!c.edit&&watching()){buzz('warn');return toast('Arrête l\'entraînement sur ta montre : Arden terminera la séance avec elle.')}clearTimeout(sv);const watchOn=!opt.watch&&!c.edit&&!!(live&&live.last&&Date.now()/1000-live.last<180);
  const ex=c.ex.map(e=>({n:e.n.trim(),sets:e.sets.filter(s=>num(s.r)>0).map(s=>({w:num(s.w),r:num(s.r)}))})).filter(e=>e.n&&e.sets.length);
  if(!ex.length&&!opt.watch&&!c.edit){const k=await ask('Aucune série notée','Enregistrer quand même la séance ? Tu pourras ajouter tes exercices plus tard.',[['ok','Enregistrer','pri'],['cancel','Continuer à noter']]);if(k!=='ok'||S.cur!==c)return}
  const el=Math.round((Date.now()-(c.t||Date.now()))/6e4),dur=c.dur||(c.date===today()&&el>=10&&el<=240?el:'');
