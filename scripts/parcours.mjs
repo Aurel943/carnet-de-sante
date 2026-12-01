@@ -712,7 +712,11 @@ try {
         .catch(() => { throw new Error('la fréquence cardiaque n\'arrive pas'); });
       const z = await text(page, '#lvZ');
       expect(/^Z[1-5] /.test(z), 'zone cardiaque attendue : ' + z);
-      expect(!(await visible(page, '#msr [data-act="finish"]')) && await visible(page, '#wnote'), 'montre qui enregistre : pas de « Terminer », la montre termine');
+      // une seule mesure ne suffit pas (la montre prend le pouls de temps en temps) : il faut une FC continue
+      expect(await visible(page, '#msr [data-act="finish"]'), 'une première mesure seule ne doit pas cacher « Terminer »');
+      await page.waitForFunction(() => { const n = document.getElementById('wnote'); return n && n.offsetParent; }, null, { timeout: 10000 })
+        .catch(() => { throw new Error('FC continue de la montre : la note « ta montre enregistre » doit apparaître'); });
+      expect(!(await visible(page, '#msr [data-act="finish"]')), 'montre qui enregistre : pas de « Terminer », la montre termine');
       await page.evaluate(() => { window.__lv = document.getElementById('live'); });
       await page.waitForTimeout(2500);
       // (l'horloge des tests est figée : le chrono ne peut pas avancer ici)

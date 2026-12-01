@@ -791,8 +791,11 @@ function todoSess(){return done().find(s=>s.kind!=='sport'&&!(s.ex||[]).length&&
 function todoHTML(){const s=todoSess();if(!s)return'';const when=s.date===today()?'':s.date===addD(today(),-1)?'hier ':dLong(s.date)+' ';
  const h0=s.t?new Date(s.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
  return `<div class="panel wkask"><span class="eyebrow">Séance enregistrée</span><b class="rt">${esc(s.name||'Séance')} ${when}${h0?'à '+h0:''}</b><p>${s.dur?esc(s.dur)+' min · ':''}terminée par ta montre. Ajoute tes exercices quand tu veux : Arden suivra ta progression.</p><div class="row"><button type="button" class="btn pri small" data-act="edit" data-id="${esc(s.id)}">Ajouter mes exercices</button><button type="button" class="btn small" data-act="tdis" data-id="${esc(s.id)}">Plus tard</button></div></div>`}
-/* la montre enregistre la séance : c'est elle qui la terminera ; Arden n'affiche plus son propre « Terminer » */
-const watching=()=>!!(S.cur&&!S.cur.edit&&live&&live.last&&Date.now()/1000-live.last<120);
+/* la montre enregistre la séance : c'est elle qui la terminera ; Arden n'affiche plus son propre « Terminer ».
+   Une seule mesure ne suffit pas : hors entraînement, la montre prend aussi le pouls de temps en temps.
+   Pendant un entraînement, elle le mesure en continu : au moins 4 mesures distinctes sur les 3 dernières minutes. */
+const watching=()=>{if(!(S.cur&&!S.cur.edit&&live&&live.last))return false;const now=Date.now()/1000;if(now-live.last>=120)return false;
+ return new Set(live.hr.filter(([t])=>t>=now-180).map(([t,v])=>t+':'+v)).size>=4};
 function watchUI(){const w=watching(),e=$('#editor');if(!e||e.classList.contains('watching')===w)return;e.classList.toggle('watching',w);if(msKind==='seance')msBar()}
 const setTxt2=(id,t)=>{const e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t};
 function liveTick(){const c=S.cur;if(!c){liveStop();return}watchUI();if(!$('#live'))return;const s=Math.max(0,Math.floor((Date.now()-(c.t||Date.now()))/1000));
