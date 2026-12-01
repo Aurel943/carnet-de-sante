@@ -719,6 +719,7 @@ try {
         .catch(() => { throw new Error('FC continue de la montre : la note « ta montre enregistre » doit apparaître'); });
       expect(!(await visible(page, '#msr [data-act="finish"]')), 'montre qui enregistre : pas de « Terminer », la montre termine');
       expect(!(await visible(page, '#editor [data-act="finish"]')), 'montre qui enregistre : aucun moyen de terminer dans Arden');
+      expect(!(await visible(page, '#editor [data-act="discard"]')), 'montre qui enregistre : pas d\'« Abandonner » non plus');
       await page.evaluate(() => { window.__lv = document.getElementById('live'); });
       await page.waitForTimeout(2500);
       // (l'horloge des tests est figée : le chrono ne peut pas avancer ici)

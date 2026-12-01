@@ -604,7 +604,7 @@ async function finish(opt={}){const c=S.cur;if(!c)return;
  if(!ex.length)delete o.tdis;upsert(o);put.sess(o);S.cur=null;stopTimer();renderEditor();closeSheet();renderSoft();buzz('ok');if(opt.msg)return toast(opt.msg+(ex.length?'':' Ajoute tes exercices quand tu veux.'));
  const prs=ex.filter(e=>{const b=bestE1(e.n,o.id);return b&&Math.max(...e.sets.map(x=>e1(x.w,x.r)))>b}).map(e=>e.n);
  if(prs.length)celebrate(prs.length>1?'Nouveaux records':'Nouveau record',prs.join(', '));else toast('Séance enregistrée'+(dur?` (${dur} min)`:'')+'. Bien joué.'+(watchOn?' Pense à arrêter l\'entraînement sur ta montre : Arden s\'y rattachera tout seul.':''))}
-function discard(){const c=S.cur;clearTimeout(sv);S.cur=null;stopTimer();S.sessions=S.sessions.filter(s=>s.id!==c.id);put.delSess(c.id);renderEditor();closeSheet();renderSoft();
+function discard(){const c=S.cur;if(c&&!c.edit&&watching()){buzz('warn');return toast('Ta montre enregistre cette séance : arrête d\'abord l\'entraînement sur ta montre.')}clearTimeout(sv);S.cur=null;stopTimer();S.sessions=S.sessions.filter(s=>s.id!==c.id);put.delSess(c.id);renderEditor();closeSheet();renderSoft();
  toast('Séance abandonnée',()=>{if(S.cur)return toast("Termine d'abord la séance en cours");S.cur=c;saveCur();renderEditor();renderSoft()})}
 function editSess(id){if(S.cur)return toast("Termine d'abord la séance en cours");const s=S.sessions.find(s=>s.id===id);if(!s||s.kind==='sport')return;
  S.cur=clone(s);S.cur.open=true;S.cur.edit=1;delete S.cur.tdis;if(!S.cur.ex.length)S.cur.ex.push({n:'',sets:[{w:'',r:''}]});S.cur.ex.forEach(e=>{if(!e.sets.length)e.sets.push({w:'',r:''})});saveCur();renderEditor();openSheet('seance')}
