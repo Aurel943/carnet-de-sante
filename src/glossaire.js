@@ -24,4 +24,4 @@ export const GLOSS=[
  ['fc',/\bFC\b/,'FC','Fréquence cardiaque : le nombre de battements de ton cœur par minute.'],
  ['nutriscore',/Nutri-Score/,'Nutri-Score','Une note de A à E affichée sur les emballages, calculée pour 100 g : elle compare les produits d\'un même rayon (sucres, sel, graisses saturées d\'un côté ; fibres, protéines, fruits et légumes de l\'autre). Elle ne dit pas tout d\'un aliment ni d\'un repas.'],
 ];
-export const GLSEL='.pk-ns>span,.panel>h2,.ph>h2,.mr .nl,.lg>span,.cr>span:first-child,.mkr .t2>span:first-child,.kpis span,th,.eyebrow,#wdet .stat>span,#wdet .ms-sec';
+export const GLSEL='.pk-ns>span,.panel>h2,.ph>h2,.mr .nl,.lg>span,.cr>span:first-child,.cpt>span:first-child,.nf>span,.mkr .t2>span:first-child,.kpis span,th,.eyebrow,#wdet .stat>span,#wdet .ms-sec';
