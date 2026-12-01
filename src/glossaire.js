@@ -23,4 +23,4 @@ export const GLOSS=[
  ['pace',/^Allure$/,'Allure','Le temps que tu mets pour parcourir un kilomètre, en minutes et secondes : 5:30 /km, c\'est 5 minutes 30 par kilomètre. Plus il est court, plus tu vas vite.'],
  ['fc',/\bFC\b/,'FC','Fréquence cardiaque : le nombre de battements de ton cœur par minute.'],
 ];
-export const GLSEL='.panel>h2,.ph>h2,.mr .n,.lg>span,.cr>span:first-child,.mkr .t2>span:first-child,.kpis span,th,.eyebrow,#wdet .stat>span,#wdet .ms-sec';
+export const GLSEL='.panel>h2,.ph>h2,.mr .nl,.lg>span,.cr>span:first-child,.mkr .t2>span:first-child,.kpis span,th,.eyebrow,#wdet .stat>span,#wdet .ms-sec';

@@ -166,6 +166,30 @@ label.filebtn:focus-within{outline:3px solid color-mix(in srgb,var(--tint) 50%,t
 .gauge b{font-size:0.9375rem;font-weight:500;letter-spacing:-.02em}.gauge span{font-size:0.8125rem;color:var(--mute);line-height:1.3}
 .gauge.big svg{width:min(100%,210px)}
 .coach{margin:16px 0 0;padding:14px 16px;border-radius:var(--r-in);background:var(--panel2);font-size:1rem;line-height:1.45}
+/* ---------- icônes d'Arden (src/icones.js) ---------- */
+.ic{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;flex:none}
+/* pastille : l'icône sur une tuile teintée de sa couleur, devant les titres et les lignes */
+.hi{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.55rem;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);margin-right:.6rem;vertical-align:-.42rem;flex:none}
+.hi svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ms-sec .hi,.mkr .t2 .hi,.mr .n .hi{width:1.45rem;height:1.45rem;border-radius:.45rem;margin-right:.5rem;vertical-align:-.38rem}.ms-sec .hi svg,.mkr .t2 .hi svg,.mr .n .hi svg{width:.9rem;height:.9rem}
+.mhead .hi{width:2.25rem;height:2.25rem;border-radius:.7rem;margin:0 0 6px}.mhead .hi svg{width:1.35rem;height:1.35rem}
+.cr>span:first-child:has(.cri){display:flex;align-items:flex-start;gap:.4rem}.cr:has(.cri){grid-template-columns:8.25rem minmax(0,1fr) 2.6rem}.cr .cri{color:var(--mute);margin-top:.15em}
+/* états en symboles : coche, trait, flèches, attention, conseil */
+.sti{width:1rem;height:1rem;border-radius:50%;padding:.14rem;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2rem;flex:none;background:var(--c,var(--mute))}
+.st .sti{width:.95em;height:.95em;margin:0 .35em 0 -.25em;vertical-align:-.16em}
+.vs .sti{margin:0}
+.sti.ok{--c:var(--ok)}.sti.mid,.sti.warn{--c:var(--str)}.sti.up,.sti.dn{--c:var(--trn)}.sti.go{--c:var(--ink);stroke:var(--panel)}
+/* explications en puces */
+.pts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pts li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.pts .sti{width:1.3rem;height:1.3rem;margin-top:.08rem;padding:.2rem}
+.why{margin-top:10px}.why summary{display:inline-block;cursor:pointer;list-style:none;color:var(--mute);font-size:0.875rem;font-weight:500}
+.why summary::-webkit-details-marker{display:none}.why summary::after{content:' ›';display:inline-block;transition:transform .2s}.why[open] summary::after{transform:rotate(90deg)}
+.why p{margin:6px 0 0;color:var(--mute);font-size:0.875rem;line-height:1.45}
+/* repères des jours sur les courbes, et leur légende */
+.fmk path,.fmk circle,.fmk rect{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tic{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;margin-right:5px}
+.mlg{margin-top:6px}
 .coach b{font-weight:500}
 
 /* ---------- tuiles (cartes de Santé) ---------- */
@@ -232,7 +256,7 @@ td.num,th.num{text-align:right}
 
 /* ---------- moniteur de santé, bilan ---------- */
 .mon{display:grid;gap:16px}.mr{display:grid;grid-template-columns:10.6rem minmax(0,1fr) 8.1rem;gap:16px;align-items:center}
-.mr .n{font-weight:500;font-size:0.9375rem}.mr .n small{display:block;font-size:0.8125rem;color:var(--mute);font-weight:400}
+.mr .n{font-weight:500;font-size:0.9375rem}.mr .n:has(.hi){display:flex;align-items:center}.mr .nl{min-width:0}.mr .n small{display:block;font-size:0.8125rem;color:var(--mute);font-weight:400}
 .mr .v{text-align:right;font:600 1.0625rem var(--round)}.mr .v small{display:block;font:400 0.8125rem var(--font)}
 .mm{display:flex;align-items:center;gap:14px;flex-wrap:wrap;cursor:pointer}.mm .dots{display:flex;gap:6px}.mm .dots i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 .mm b{font-weight:500}
@@ -269,11 +293,11 @@ td.num,th.num{text-align:right}
 #timer button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:99px;min-height:36px;padding:4px 14px;font:600 0.875rem var(--font);cursor:pointer;white-space:nowrap}
 #timer.end b{color:var(--rec)}
 /* journal */
-.je{display:grid;grid-template-columns:3.25rem 10px minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;padding:12px 4px;min-height:50px;cursor:pointer;
+.je{display:grid;grid-template-columns:3.25rem 1.75rem minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;padding:12px 4px;min-height:50px;cursor:pointer;
  border:0;border-top:.5px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;border-radius:0;transition:background .15s}
 .je:first-child{border-top:0}.je:active{background:var(--field)}
 .je .cv{font-style:normal;color:var(--mute);font-size:1.25rem;line-height:1;opacity:.6}
-.je .dt{font:600 0.9375rem var(--round)}.je .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.je .dt{font:600 0.9375rem var(--round)}.je .sic{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.55rem;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}.je .sic .ic{width:1.05rem;height:1.05rem;vertical-align:0}
 .je .tl{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.je .mt{font-size:0.875rem;color:var(--mute);text-align:right}
 .jb{padding:0 4px 14px 78px}.hx{display:grid;gap:2px;padding:4px 0;font-size:0.9375rem}.hx span{color:var(--mute)}
 .hm{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
@@ -418,7 +442,7 @@ td.num,th.num{text-align:right}
 @media(max-width:600px){
  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}.grid5{grid-template-columns:repeat(2,minmax(0,1fr))}
  .edh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edh .tin{grid-column:1/-1}
- .jb{padding-left:4px}.je{grid-template-columns:2.75rem 10px minmax(0,1fr) auto}.je .mt{grid-column:3;text-align:left;margin-top:-8px}.je .cv{grid-column:4;grid-row:1/span 2}
+ .jb{padding-left:4px}.je{grid-template-columns:2.75rem 1.75rem minmax(0,1fr) auto}.je .mt{grid-column:3;text-align:left;margin-top:-8px}.je .cv{grid-column:4;grid-row:1/span 2}
  .hrow{grid-template-columns:4.4rem minmax(0,1fr) 5.25rem;font-size:0.875rem}.flist li{gap:8px}
  .cr{grid-template-columns:6.25rem minmax(0,1fr) 2.5rem}
  .mr{grid-template-columns:minmax(0,1fr) auto}.mr .rng{grid-column:1/-1;grid-row:2}

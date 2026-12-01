@@ -287,6 +287,16 @@ try {
       await page.click('#v-effort .deep');
     });
 
+    await step('icônes : titres de cartes, moniteur, journal, puces et repères sur les courbes', async () => {
+      await tab(page, 'recuperation');
+      expect(await page.$('#v-recuperation .panel>h2 .hi'), 'pas de pastille devant les titres de cartes');
+      expect(await page.$('#mon .mr .hi') && await page.$('#mon .st .sti'), 'moniteur : pas d\'icône ou pas d\'état en symbole');
+      expect(await page.$('#rccoach .pts li .sti'), 'énergie : l\'explication n\'est pas en puces à icônes');
+      expect(await page.$('#fhv + .mlg span'), 'VFC : pas de légende des repères sous la courbe');
+      await tab(page, 'effort');
+      expect(await page.$('#hist .je .sic svg'), 'journal : pas d\'icône de sport');
+    });
+
     await step('journal d\'entraînement : du plus récent au plus ancien, fiche détaillée avec la récupération', async () => {
       await tab(page, 'effort');
       const rows = await page.$$eval('#hist .je', (b) => b.map((x) => x.dataset.d));

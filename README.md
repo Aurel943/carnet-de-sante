@@ -22,6 +22,8 @@ Le bouton **+** (Noter) va droit à l'essentiel : **Repas, Séance, Check-in, Po
 
 Sur iPhone, la barre d'onglets suit l'ordre des jauges : **Résumé · Dépense · Énergie · Sommeil · Plus**, avec le bouton **+** (Noter) à côté. **Nutrition** s'ouvre depuis sa carte du Résumé ou depuis Plus, **Tendances** depuis la carte « Ta semaine » du Résumé ou depuis Plus ; le bouton « ‹ » ramène à l'onglet d'où l'on vient, qui reste allumé. Sur ordinateur, tous les onglets sont dans la barre latérale.
 
+Chaque mesure a son **icône**, la même partout : tuiles du Résumé, moniteur de santé, titres de cartes (pastille à la couleur de la mesure), fiches et repères sous les courbes. Les états se lisent en symboles (coche dans la normale, flèche plus haut ou plus bas, attention), les explications en puces (✓ ce qui va bien, ↓ ce qui tire vers le bas, → le conseil, « Pourquoi ? » à déplier), et les courbes marquent les jours qui comptent (alcool, malade, séance, nuit courte…), avec leur légende.
+
 | Onglet | Contenu |
 | --- | --- |
 | **Aujourd'hui** | Titre du jour et sa phrase, jauges dépense / énergie / sommeil (zone de dépense conseillée sur l'arc), plan du jour, action principale, carte du soir avant le coucher, carte **Nutrition** (ce qu'il reste à manger, protéines, dépense en regard, prochain repas à noter en un toucher ou « Comme hier »), moniteur de santé, carte « Ta semaine » qui mène à Tendances, tuiles (stress, VFC, FC au repos, activité, nutrition, hydratation), courbe cardiaque de la journée, activités, check-in (humeur, énergie, stress, courbatures, étiquettes) |

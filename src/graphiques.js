@@ -4,15 +4,21 @@ import {buzz} from './haptique.js';
 import {hKeys,S} from './etat.js';
 import {hvVal,hvLab} from './moteur.js';
 import {ZC} from './constants.js';
+import {ICO,icoCol} from './icones.js';
 
 export const ro=new ResizeObserver(es=>es.forEach(e=>drawFig(e.target)));
-export function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f)}
+export function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f);markLeg(f,cfg.marks)}
+/* légende des repères d'une courbe, juste sous elle : une icône par sorte de repère présente (Séance, Alcool, Nuit courte…) */
+function markLeg(f,M){let l=f.nextElementSibling;const has2=l&&l.classList.contains('mlg');if(!M){if(has2)l.hidden=true;return}
+ const seen=new Map();for(const a of Object.values(M))for(const m of a)if(!seen.has(m.g))seen.set(m.g,m.k);
+ if(!has2){l=document.createElement('div');l.className='lg mlg';f.after(l)}
+ l.innerHTML=[...seen].slice(0,6).map(([g,k])=>`<span><svg class="tic" viewBox="0 0 24 24" aria-hidden="true" style="color:${icoCol(k)}">${(ICO[k]||[''])[0]}</svg>${esc(g)}</span>`).join('');l.hidden=!seen.size}
 export function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return drawDay(f);if(c.type==='hyp')return drawHyp(f);if(c.type==='wk')return drawWk(f);const s=f.querySelector('svg');
  const all=c.series.flatMap(x=>x.pts);f.classList.toggle('nodata',all.length<2);const W=f.clientWidth,H2=f.clientHeight;if(!W)return;
  if(all.length<2){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas encore assez de données';return}
  const span=(Math.max(...all.map(p=>Date.parse(p.x)))-Math.min(...all.map(p=>Date.parse(p.x))))/864e5,hw=c.hw||(span>60?7:3);
  const bands=c.series.filter(se=>se.avg&&se.pts.length>=3).map(se=>({se,b:se.pts.map(q=>{const t=Date.parse(q.x),w=se.pts.filter(z=>Math.abs(Date.parse(z.x)-t)<=hw*864e5+1).map(z=>z.y),m=avg(w),sd=w.length>2?sdv(w):0;return{x:q.x,m,lo:m-sd,hi:m+sd}})}));
- const nar=W<520,pl=nar?34:44,pr=nar?46:56,pt=14,pb=24,xs=all.map(p=>Date.parse(p.x));let ys=all.map(p=>p.y);for(const B of bands)for(const q of B.b)ys.push(q.lo,q.hi);if(has(c.hline))ys=ys.concat(+c.hline);if(c.ymin!=null)ys.push(c.ymin);if(c.ymax!=null)ys.push(c.ymax);if(c.band)ys.push(c.band[0],c.band[1]);
+ const MK=c.marks&&Object.keys(c.marks).length?c.marks:null,nar=W<520,pl=nar?34:44,pr=nar?46:56,pt=14,pb=MK?44:24,xs=all.map(p=>Date.parse(p.x));let ys=all.map(p=>p.y);for(const B of bands)for(const q of B.b)ys.push(q.lo,q.hi);if(has(c.hline))ys=ys.concat(+c.hline);if(c.ymin!=null)ys.push(c.ymin);if(c.ymax!=null)ys.push(c.ymax);if(c.band)ys.push(c.band[0],c.band[1]);
  const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const pad=c.ymin!=null?0:(y1-y0)*.15||Math.max(.5,Math.abs(y1)*.05);y0=c.zero?0:y0-pad;y1+=c.ymax!=null?0:pad;
  const Xf=v=>pl+(v-x0)/((x1-x0)||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/((y1-y0)||1))*(H2-pt-pb),fm=c.fmt||(y1>=10000?v=>fx(v/1000)+' k':fx);
  const step=Math.pow(10,Math.floor(Math.log10(((y1-y0)||1)/4))),st=c.step?(Math.ceil((y1-y0)/5/c.step)*c.step):([1,2,2.5,5,10].map(m=>m*step).find(m=>(y1-y0)/m<=5)||step*10);
@@ -31,11 +37,14 @@ export function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return dr
   if(se.dots)g+=px.map(([a,b])=>`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${se.r||3}" fill="${se.col}" opacity="${se.op||1}"/>`).join('');
   if(!se.bars&&se.line!==false&&px.length>1)g+=`<path d="${px.map((p,i)=>(i&&Date.parse(se.pts[i].x)-Date.parse(se.pts[i-1].x)<2.5*864e5?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="${se.col}" stroke-width="${se.w||2.5}" stroke-linejoin="round" stroke-linecap="round"${se.dash?' stroke-dasharray="5 4"':''}/>`;
   if(se.last){const [a,b]=px[px.length-1],l=se.pts[se.pts.length-1];let ty=b+5;for(const o of lastY)if(Math.abs(o-ty)<15)ty=o+(ty>=o?15:-15);lastY.push(ty);g+=`<circle cx="${a}" cy="${b}" r="4.5" fill="${se.col}"/><text class="lab" x="${a+8}" y="${ty}">${fm(l.y)}</text>`}}
+ /* repères du jour sous la courbe (séance, étiquettes du check-in, nuit courte) : une icône par jour, ou un point si les jours sont serrés */
+ if(MK){const per=(W-pl-pr)/Math.max(1,(x1-x0)/864e5),yc=H2-pb+20;for(const [dt,a] of Object.entries(MK)){const t=Date.parse(dt);if(t<x0-432e5||t>x1+432e5||!a.length)continue;const X=Xf(t),k=a[0].k,col=icoCol(k);
+   g+=per<9?`<circle cx="${X.toFixed(1)}" cy="${yc}" r="2.4" fill="${col}"/>`:`<g class="fmk" style="color:${col}" transform="translate(${(X-6.5).toFixed(1)} ${yc-6.5}) scale(${13/24})">${(ICO[k]||[''])[0]}</g>${a.length>1&&per>=16?`<circle cx="${(X+7).toFixed(1)}" cy="${yc-6}" r="1.8" fill="${col}"/>`:''}`}}
  s.innerHTML=g;
  const maps=c.series.map(se=>new Map(se.pts.map(p=>[p.x,p.y]))),dates=[...new Set(all.map(p=>p.x))].sort(),dx=dates.map(x=>Xf(Date.parse(x))),tfd=c.tf||(v=>fm(v)+(c.unit?' '+c.unit:''));
  f._g={hit:x=>{let bi=-1,bd=Infinity;for(let i=0;i<dx.length;i++){const q=Math.abs(dx[i]-x);if(q<bd){bd=q;bi=i}}if(bi<0||bd>40)return null;const dt=dates[bi],gx=dx[bi],rows=[],mk=[];
   c.series.forEach((se,i)=>{const v=maps[i].get(dt);if(v==null)return;mk.push([gx,Y(v),se.col]);rows.push(`<div><i class="sw" style="background:${se.col}"></i>${se.name?esc(se.name)+' : ':''}<b>${esc((se.tf||tfd)(v))}</b></div>`)});
-  if(!rows.length)return null;const key=dt;for(const [se,m,b] of avgs){const q=b.find(z=>z.x===dt),tf2=se.tf||tfd;if(q)rows.push(`<div class="d">Plage habituelle (±${hw} j) : ${esc(tf2(q.lo))} à ${esc(tf2(q.hi))}</div>`);const v=maps[c.series.indexOf(se)].get(dt);if(v!=null)rows.push(`<div class="d">${esc(se.name||'')} vs moyenne de la période (${esc((se.tf||tfd)(m))}) : <b>${v-m>0?'+':''}${esc((se.df||c.df||se.tf||tfd)(Math.abs(v-m))).replace(/^/,v-m<0?'−':'')}</b></div>`)}return{key,gx,mk,ty:Math.min(...mk.map(m=>m[1])),html:`<div class="d">${esc(dLong(dt))}</div>${rows.join('')}${c.band?`<div class="d">ta normale : ${esc(fm(c.band[0]))} à ${esc(fm(c.band[1]))}</div>`:''}`}}};
+  if(!rows.length)return null;const key=dt;for(const [se,m,b] of avgs){const q=b.find(z=>z.x===dt),tf2=se.tf||tfd;if(q)rows.push(`<div class="d">Plage habituelle (±${hw} j) : ${esc(tf2(q.lo))} à ${esc(tf2(q.hi))}</div>`);const v=maps[c.series.indexOf(se)].get(dt);if(v!=null)rows.push(`<div class="d">${esc(se.name||'')} vs moyenne de la période (${esc((se.tf||tfd)(m))}) : <b>${v-m>0?'+':''}${esc((se.df||c.df||se.tf||tfd)(Math.abs(v-m))).replace(/^/,v-m<0?'−':'')}</b></div>`)}return{key,gx,mk,ty:Math.min(...mk.map(m=>m[1])),html:`<div class="d">${esc(dLong(dt))}</div>${rows.join('')}${MK&&MK[dt]?MK[dt].map(m=>`<div class="d"><svg class="tic" viewBox="0 0 24 24" style="color:${icoCol(m.k)}">${(ICO[m.k]||[''])[0]}</svg>${esc(m.t)}</div>`).join(''):''}${c.band?`<div class="d">ta normale : ${esc(fm(c.band[0]))} à ${esc(fm(c.band[1]))}</div>`:''}`}}};
  interact(f)}
 export function interact(f){if(f._i)return;f._i=1;const ov=document.createElement('div');ov.className='ov';f.appendChild(ov);
  const hide=()=>{ov.innerHTML='';if(f._lk!=null){f._lk=null;if(f._d&&f._d.onScrub)f._d.onScrub(null)}};
