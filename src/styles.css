@@ -169,10 +169,11 @@ label.filebtn:focus-within{outline:3px solid color-mix(in srgb,var(--tint) 50%,t
 /* ---------- icônes d'Arden (src/icones.js) ---------- */
 .ic{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;flex:none}
 /* pastille : l'icône sur une tuile teintée de sa couleur, devant les titres et les lignes */
-.hi{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.55rem;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);margin-right:.6rem;vertical-align:-.42rem;flex:none}
-.hi svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.ms-sec .hi,.mkr .t2 .hi,.mr .n .hi{width:1.45rem;height:1.45rem;border-radius:.45rem;margin-right:.5rem;vertical-align:-.38rem}.ms-sec .hi svg,.mkr .t2 .hi svg,.mr .n .hi svg{width:.9rem;height:.9rem}
-.mhead .hi{width:2.25rem;height:2.25rem;border-radius:.7rem;margin:0 0 6px}.mhead .hi svg{width:1.35rem;height:1.35rem}
+/* Bloc (et non grille) : sa ligne de base est le bas de la pastille, pas le bas de l'icône, pour rester centrée sur le titre */
+.hi{--h:1.75rem;--s:1.05rem;display:inline-block;width:var(--h);height:var(--h);border-radius:.55rem;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);margin-right:.6rem;vertical-align:-.38rem;flex:none}
+.hi svg{display:block;width:var(--s);height:var(--s);margin:calc((var(--h) - var(--s))/2) auto 0;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.ms-sec .hi,.mkr .t2 .hi,.mr .n .hi{--h:1.45rem;--s:.9rem;border-radius:.45rem;margin-right:.5rem;vertical-align:-.38rem}
+.mhead .hi{--h:2.25rem;--s:1.35rem;border-radius:.7rem;margin:0 0 6px}
 .cr>span:first-child:has(.cri){display:flex;align-items:flex-start;gap:.4rem}.cr:has(.cri){grid-template-columns:8.25rem minmax(0,1fr) 2.6rem}.cr .cri{color:var(--mute);margin-top:.15em}
 /* états en symboles : coche, trait, flèches, attention, conseil */
 .sti{width:1rem;height:1rem;border-radius:50%;padding:.14rem;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2rem;flex:none;background:var(--c,var(--mute))}
