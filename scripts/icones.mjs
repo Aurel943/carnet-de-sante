@@ -2,7 +2,7 @@
 // avec exactement la géométrie de l'icône App Store
 // (ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png).
 //
-//   node scripts/icones.mjs          → public/icon.svg + icônes PNG du site
+//   node scripts/icones.mjs          → public/icon.svg + icônes PNG du site (et public/produit-sans-photo.png)
 //   node scripts/icones.mjs --svg    → affiche le SVG à coller dans index.html
 //
 // Les couleurs sont fixes (pas de variables de thème) : le logo est le même
@@ -32,6 +32,13 @@ export function logo({ coins = 7.2, echelle = 1 } = {}) {
     + `</g><circle cx="${px}" cy="${py}" r="0.89" fill="${TUILE}"/></g></svg>`;
 }
 
+/** L'arc seul, sans tuile ni curseur, sur fond transparent : celui qui tourne quand on tire pour synchroniser.
+    Sert de vignette aux produits scannés qui n'ont pas de photo (public/produit-sans-photo.png). */
+export function arcSeul() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g fill="none" stroke-width="${TRAIT}" stroke-linecap="round">`
+    + arc(135.1, 207, DEPENSE) + arc(229.1, 310.9, ENERGIE) + arc(333, 44.9, SOMMEIL) + '</g></svg>';
+}
+
 const direct = process.argv[1] === fileURLToPath(import.meta.url);
 
 if (direct && process.argv.includes('--svg')) {
@@ -52,6 +59,8 @@ if (direct && process.argv.includes('--svg')) {
   await png('public/icon-512.png', 512, logo({ coins: 0 }));
   // Version « maskable » : dessin réduit pour rester dans la zone sûre d'Android.
   await png('public/icon-512-maskable.png', 512, logo({ coins: 0, echelle: 0.74 }));
+  // Vignette des produits sans photo : l'arc du rafraîchissement, assez grand pour la fiche (4,5 rem en @3x).
+  await png('public/produit-sans-photo.png', 240, arcSeul());
   await navigateur.close();
   console.log('Icônes du site régénérées.');
 }

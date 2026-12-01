@@ -1156,7 +1156,9 @@ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
  if(/^[1-7]$/.test(e.key)){location.hash=tabs[+e.key-1];return}
  if(e.key==='n'||e.key==='N'){e.preventDefault();$('.tplus').click();return}
  if(!$('#dn').hidden){if(e.key==='ArrowLeft')goDay(-1);else if(e.key==='ArrowRight')goDay(1)}});
-addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.parentElement&&t.parentElement.matches('.fv,.pk-img')){t.parentElement.classList.remove('ph');t.remove()}},true);
+/* photo introuvable (hors connexion, sans vignette) : l'arc d'Arden pour un produit scanné, sinon l'icône de sa famille */
+addEventListener('error',e=>{const t=e.target,w=t&&t.parentElement;if(!t||t.tagName!=='IMG'||!w||!w.matches('.fv,.pk-img'))return;w.classList.remove('ph');
+ if(w.dataset.np&&!t.src.endsWith(NOPH.replace(/^\.\//,''))){w.classList.add('np');t.removeAttribute('referrerpolicy');t.src=NOPH}else t.remove()},true);
 {const fit=()=>{const r=document.documentElement;r.style.setProperty('--hh',$('.top').offsetHeight+'px');};fit();addEventListener('resize',fit);setTimeout(fit,300)}
 /* ---------- mini-lexique : un « ? » à côté des termes techniques, une phrase pour les comprendre ----------
    Posé tout seul sur les titres, libellés, légendes et en-têtes de tableau, une fois par terme et par écran. */
@@ -1325,9 +1327,13 @@ function prodOf(x){const L=prods(),v=L.length+':'+(L[0]?L[0].t:0);if(!PIX||PIXv!
 const capF=t=>{t=String(t||'');return t?t[0].toLocaleUpperCase('fr-FR')+t.slice(1):t};
 /* « Velouté de potiron · Liebig » → nom et marque */
 const nmBr=x=>{const n=itemName(x),i=n.lastIndexOf(' · ');return x.b?[n.replace(' · '+x.b,''),x.b]:i>0?[n.slice(0,i),n.slice(i+3)]:[n,'']};
-/* vignette : la photo du produit s'il a été scanné, sinon l'icône de sa famille (fruit, légume, viande…) */
-function thumb(x,cls='fv'){const p=x.th||x.img?x:prodOf(x),src=p&&(p.th||p.img),k=foodFam(itemName(x));
- return `<span class="${cls}${src?' ph':''}" style="--c:${icoCol(k)}" aria-hidden="true">${ico(k,'')}${src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>`}
+/* vignette : la photo du produit s'il a été scanné ; un produit scanné sans photo reçoit l'arc d'Arden (celui du
+   rafraîchissement, public/produit-sans-photo.png) ; un aliment courant, l'icône de sa famille (fruit, légume, viande…) */
+const NOPH=import.meta.env.BASE_URL+'produit-sans-photo.png';
+const isProd=x=>/^\d{8,14}$/.test(String(x.id||''))||x.src==='off'||x.src==='mine';
+function thumb(x,cls='fv'){const p=x.th||x.img?x:prodOf(x),src=p&&(p.th||p.img),k=foodFam(itemName(x)),pr=isProd(x)||!!p;
+ if(!src&&pr)return `<span class="${cls} np" aria-hidden="true"><img src="${NOPH}" alt="" decoding="async"></span>`;
+ return `<span class="${cls}${src?' ph':''}"${pr?' data-np="1"':''} style="--c:${icoCol(k)}" aria-hidden="true">${ico(k,'')}${src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>`}
 /* la quantité prise d'habitude pour un aliment (dernière fois qu'il a été noté, sur deux mois) */
 let QIX=null;
 function lastQs(){const m=new Map();for(let i=0;i<60;i++)for(const x of dayIt(addD(today(),-i)).slice().reverse()){const q=num(x.q);if(!q)continue;const k=plain(itemName(x));if(!m.has(k))m.set(k,q);if(x.id&&!m.has(x.id))m.set(x.id,q)}return m}
@@ -1337,8 +1343,8 @@ const portionOf=f=>lastQ(f)||num(f.sv)||100;
 const qLab=(f,q)=>num(f.sv)&&Math.abs(q-num(f.sv))<.5?(f.su||'1 portion'):num(f.pk)&&Math.abs(q-num(f.pk))<.5?'le paquet':fx(q)+(f.ml?' ml':' g');
 /* une ligne de liste : vignette, nom, puis marque · portion · kcal ; le nom ouvre la fiche, « + » ajoute tout de suite */
 const frow=(x,open,add,sub)=>{const [n]=nmBr(x);return `<li>${thumb(x)}<button type="button" class="fr" ${open}><span><b>${esc(capF(n))}</b><small>${sub}</small></span></button>${add?`<button type="button" class="fadd" ${add} aria-label="Ajouter ${esc(n)}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`:''}</li>`};
-const subOf=f=>{if(f.src==='base'||f.src==='ciqual'||f.src==='off'||f.src==='mine'){if(f.k==null)return'valeurs à compléter';const q=portionOf(f);return esc([f.b,`${qLab(f,q)} · ${r0(num(f.k)*q/100)} kcal`].filter(Boolean).join(' · '))}
- const [,br]=nmBr(f);return esc([br,qtyTxt(f),r0(kcalOf(f))+' kcal'].filter(Boolean).join(' · '))};
+const subOf=f=>{if(f.src==='base'||f.src==='ciqual'||f.src==='off'||f.src==='mine'){if(f.k==null)return'valeurs à compléter';const q=portionOf(f);return esc([f.b,`${qLab(f,q)} · ${r0(num(f.k)*q/100)}\u00a0kcal`].filter(Boolean).join(' · '))}
+ const [,br]=nmBr(f);return esc([br,qtyTxt(f),r0(kcalOf(f))+'\u00a0kcal'].filter(Boolean).join(' · '))};
 const mealTo=m=>m==='Collation'?'en collation':m==='Petit-déjeuner'?'au petit-déjeuner':'au '+m.toLowerCase();
 /* Feuille Repas : le repas (avec ce qui y est déjà noté), chercher, scanner ou juste des calories, puis une seule liste
    à la fois (habituels, favoris, produits scannés) */

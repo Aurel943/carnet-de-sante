@@ -28,8 +28,9 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   (`icFor()`, d'après le titre) : toute nouvelle carte ou mesure s'y ajoute. États en symboles (`stIco` : coche, trait, flèches,
   attention), explications en puces (`bul()` : ✓ ce qui va bien, ↓ ce qui tire vers le bas, → le conseil, « Pourquoi ? » à déplier),
   repères des jours sous les courbes (`marks: dayMarks(...)` : étiquettes du check-in, séances, nuits courtes). Le texte reste toujours.
-  Aliments : vignette `thumb()` partout où un aliment est listé (photo du produit scanné, sinon icône de famille `f_…`
-  choisie par `foodFam()` dans `src/foods.js`) ; un nouveau mot d'aliment courant s'ajoute à `FAM`.
+  Aliments : vignette `thumb()` partout où un aliment est listé (photo du produit scanné ; produit scanné sans photo :
+  l'arc du rafraîchissement, `public/produit-sans-photo.png`, régénéré par `npm run icones` ; aliment courant : icône de
+  famille `f_…` choisie par `foodFam()` dans `src/foods.js`) ; un nouveau mot d'aliment courant s'ajoute à `FAM`.
 - Ce qui défile de côté (`.seg`, `.scroll`, `#favs`, `.chips.scr`) reçoit tout seul un fondu sur le bord où il reste
   quelque chose à voir (classes `ef-l` / `ef-r` posées par `main.js`) : utiliser ces classes pour tout nouveau menu
   horizontal plutôt que de laisser des catégories coupées sans indice. Un `.seg` qui déborde (classe `ovf`) devient une

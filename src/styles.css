@@ -1895,3 +1895,7 @@ ul#favs{display:block;margin:0 0 6px;padding:0;overflow:hidden;flex-wrap:nowrap}
 @keyframes zfade{from{opacity:0}}
 @keyframes zpop{from{opacity:0;transform:scale(.82)}}
 @media (prefers-reduced-motion:reduce){#zoom,#zoom figure{animation:none}.pk-zoom{transition:none}}
+/* produit scanné sans photo : l'arc d'Arden sur une tuile neutre */
+.fv.np,.pk-img.np{background:var(--field)}
+.fv.np img,.pk-img.np img{position:static;width:68%;height:68%;padding:0;background:none;object-fit:contain}
+.fv.np>svg,.pk-img.np>svg{display:none}
