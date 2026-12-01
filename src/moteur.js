@@ -201,3 +201,24 @@ export function fitAge(L=hLast()||today()){
  let conf=ws/FA_TOT;if(!hasVo2)conf=Math.min(conf,.55);
  const missing=Object.keys(FA_W).filter(k=>!it.some(x=>x.k===k&&x.q>=.5));
  return{age,sex,fa:Math.round(age+delta),delta,conf,spread:Math.round(1.5+(1-conf)*6),items:it.sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)),missing,enough:ws>=1.5}}
+
+/* Repères d'un aliment pour la portion choisie : ✓ ce qui va bien, ↓ ce qui tire vers le bas, → un conseil.
+   Seuils pour 100 g : allégations du règlement européen (« source » / « riche en » protéines : 12 / 20 % des calories ;
+   fibres : 3 / 6 g) et seuils « élevés » de l'étiquetage à feux (sucres 22,5 g, graisses saturées 5 g, sel 1,5 g).
+   Jamais plus de trois puces, et jamais de jugement sur la personne. */
+export const FH_WHY='Ces repères se lisent pour 100 g, avec les seuils de l\'étiquetage européen : « riche en protéines » quand elles apportent au moins 20 % des calories, « riche en fibres » à partir de 6 g ; « assez sucré » au-delà de 22,5 g de sucres, « assez salé » au-delà de 1,5 g de sel, « riche en graisses saturées » au-delà de 5 g. Un aliment n\'est ni bon ni mauvais en soi : c\'est l\'ensemble de la journée qui compte.';
+export function foodHints(f,q,meal){const k=num(f.k),r=num(q)/100,ok=[],dn=[],go=[],v=x=>has(x)?num(x):null;
+ const p=v(f.p),sg=v(f.sg),fi=v(f.fi),sa=v(f.sa),sf=v(f.sf),pe=k>0&&p!=null?p*4/k:null,main=meal==='Déjeuner'||meal==='Dîner';
+ if(pe!=null&&pe>=.2&&p*r>=3)ok.push(`Riche en protéines : ${fx(p*r)} g dans ta portion`);
+ else if(pe!=null&&pe>=.12&&p*r>=3)ok.push(`Source de protéines : ${fx(p*r)} g dans ta portion`);
+ if(fi!=null&&fi>=6)ok.push('Riche en fibres : elles aident à tenir jusqu\'au prochain repas');
+ else if(fi!=null&&fi>=3)ok.push('Source de fibres');
+ if(sg!=null&&sg>22.5)dn.push(`Assez sucré : ${fx(sg*r)} g de sucres dans ta portion`);
+ if(sa!=null&&sa>1.5)dn.push(`Assez salé : ${fx(sa*r)} g de sel dans ta portion`);
+ if(sf!=null&&sf>5)dn.push(`Riche en graisses saturées : ${fx(sf*r)} g dans ta portion`);
+ if(!ok.length&&!dn.length&&sg!=null&&sg<=5&&k>0&&k<=150)ok.push('Peu sucré');
+ if(dn.length&&sg!=null&&sg>22.5)go.push('Avec des protéines ou des fibres à côté, il calera mieux et plus longtemps.');
+ else if(trackProt()&&main&&pe!=null&&pe<.12&&k*r>=150)go.push('Ajoute une source de protéines (œuf, poisson, yaourt, légumineuses) pour tenir jusqu\'au prochain repas.');
+ const out=[...ok.slice(0,1).map(t=>['ok',t]),...dn.slice(0,1).map(t=>['dn',t]),...go.map(t=>['go',t])];
+ for(const t of [...dn.slice(1),...ok.slice(1)]){if(out.length>=3)break;out.push([dn.includes(t)?'dn':'ok',t])}
+ const ord={ok:0,dn:1,go:2};return out.slice(0,3).sort((a,b)=>ord[a[0]]-ord[b[0]])}

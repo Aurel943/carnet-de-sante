@@ -240,17 +240,19 @@
   <div class="ms-body" data-k="checkin" hidden><div id="cibody"></div></div>
   <div class="ms-body" data-k="food" hidden>
    <div class="fmeals" id="fmeals" role="group" aria-label="Repas"></div>
-   <div class="fsr"><input id="fq" type="search" placeholder="Rechercher un aliment" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Rechercher un aliment"><button type="button" class="scanb" data-act="scan" aria-label="Scanner un code-barres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9v6M11 9v6M14 9v6M17 9v6"/></svg></button></div>
+   <div class="fsr"><input id="fq" type="search" placeholder="Rechercher un aliment" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Rechercher un aliment"></div>
    <div id="fpick" hidden></div>
    <div id="fsearch">
     <ul class="fres" id="fres"></ul>
     <div id="fhome">
+     <div class="facts">
+      <button type="button" class="fact scanb" data-act="scan"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9v6M11 9v6M14 9v6M17 9v6"/></svg></i><span><b>Scanner</b><small>le code-barres</small></span></button>
+      <button type="button" class="fact fquick" data-act="fquick"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></i><span><b>Ajout rapide</b><small>juste les calories</small></span></button>
+     </div>
      <div id="fyest"></div>
-     <h3 class="ms-sec" id="frech">Récents</h3><ul class="fres" id="frec"></ul>
-     <div id="favw"><h3 class="ms-sec">Favoris</h3><ul class="fres" id="favs"></ul></div>
-     <div id="mprodw"><h3 class="ms-sec">Produits scannés</h3><ul class="fres" id="mprods"></ul></div>
+     <div id="fpills"></div>
+     <ul class="fres" id="frec"></ul><ul class="fres" id="ffav" hidden></ul><ul class="fres" id="mprods" hidden></ul>
      <div class="fempty" id="fempty"><b>Cherche, scanne, ou ajoute juste des calories.</b><span>Tout ce que tu notes ici revient ensuite en un toucher.</span></div>
-     <button type="button" class="fquick" data-act="fquick"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></i><span><b>Ajout rapide</b><small>Seulement les calories, sans chercher</small></span><em aria-hidden="true">›</em></button>
     </div>
    </div>
    <div class="fbasket" id="fbasket" hidden></div>

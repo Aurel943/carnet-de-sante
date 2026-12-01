@@ -104,7 +104,8 @@ Sur [App Store Connect](https://appstoreconnect.apple.com/) → **Mes apps → +
 > des données de démo » pour voir toutes les fonctions avec deux mois de données fictives.
 > Toutes les données restent sur l'appareil ; rien n'est envoyé sur un serveur. Seule exception :
 > le scan d'un aliment (Nutrition → Scanner) envoie le numéro du code-barres à Open Food Facts
-> pour trouver le produit, sans aucune autre information.
+> pour trouver le produit, sans aucune autre information, puis télécharge la photo du produit
+> depuis la même base publique.
 
 **Captures** : envoyer les fichiers de `docs/app-store/captures/` (1320 × 2868, iPhone 6,9 pouces) ;
 Apple les réduit automatiquement pour les autres tailles d'iPhone. Clair ou sombre, au choix.

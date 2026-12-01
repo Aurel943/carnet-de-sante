@@ -149,17 +149,27 @@ npm run aliments  # (ré)importe la table Ciqual de l'ANSES dans src/data/ciqual
 ```
 
 La feuille **Repas** est faite pour noter vite, sans jamais devoir peser : en haut, le repas
-(petit-déj, déjeuner, collation, dîner) ; dessous, « Comme hier » et tes **récents** (ceux de ce repas : au
-petit-déjeuner, « Au petit-déjeuner, d'habitude ») et **favoris**,
-chacun avec un bouton **+** qui l'ajoute en un toucher (la feuille reste ouverte pour enchaîner, puis
-« Terminé »). La recherche trouve d'abord une centaine d'**aliments courants** embarqués
-(`src/basics.js`, valeurs moyennes pour 100 g) avec une **portion naturelle** (« 1 pomme », « 1 pot »,
-« 1 portion ») ; puis la table Ciqual de l'ANSES si elle est installée, et tes produits scannés. La
-quantité se règle d'un toucher (½, 1, 1½, 2 portions, ou ± au gramme près), avec le total en grand.
-**Ajout rapide** : juste les calories (nom et protéines facultatifs). Toucher un aliment noté permet
-d'en changer la quantité ou de le supprimer. **Scanner** lit le code-barres avec la caméra (décodage
-sur l'appareil) et cherche le produit sur Open Food Facts : seul le numéro du code-barres est envoyé,
-et le produit est gardé sur l'appareil. Un produit inconnu se complète une fois et reste mémorisé.
+(petit-déj, déjeuner, collation, dîner, avec ce qui y est déjà noté) et la recherche ; dessous, deux tuiles,
+**Scanner** et **Ajout rapide** (juste les calories, nom et protéines facultatifs), puis « Comme hier » et
+une seule liste à la fois, choisie par des pastilles : **Habituels** (les récents de ce repas), **Favoris**,
+**Scannés**. Chaque ligne a sa vignette (la photo du produit s'il a été scanné, sinon l'icône de sa famille :
+fruit, légume, féculent, laitage… d'après le nom, `foodFam()` dans `src/foods.js`), la marque, la portion
+prise d'habitude avec ses calories, et un bouton **+** qui l'ajoute en un toucher (la feuille reste ouverte
+pour enchaîner, puis « Terminé »). La recherche trouve d'abord une centaine d'**aliments courants**
+embarqués (`src/basics.js`, valeurs moyennes pour 100 g) avec une **portion naturelle** (« 1 pomme »,
+« 1 pot », « 1 portion ») ; puis la table Ciqual de l'ANSES si elle est installée, et tes produits scannés.
+
+La **fiche d'un aliment** commence par une carte produit (photo, nom, marque, contenance, Nutri-Score quand
+Open Food Facts le connaît), puis le total en grand et ce qu'il change à la journée (« il te restera… »).
+La quantité se règle par des portions concrètes (1 portion, ½ paquet, tout le paquet, l'habitude, 100 g)
+ou au gramme près ; dessous, la part des protéines, glucides et lipides de la journée, deux ou trois repères
+en puces (`foodHints()` dans `src/moteur.js`, seuils de l'étiquetage européen) et les valeurs
+nutritionnelles repliées. Le bouton « Ajouter · 227 kcal au déjeuner » reste sous le pouce. Toucher un
+aliment noté permet d'en changer la quantité ou de le supprimer. **Scanner** lit le code-barres avec la
+caméra (décodage sur l'appareil) et cherche le produit sur Open Food Facts : seul le numéro du code-barres
+est envoyé, puis la photo du produit est téléchargée (sans identifiant) et gardée en petite vignette sur
+l'appareil, pour s'afficher hors connexion. Les produits scannés avant les photos sont relus une fois, au
+premier passage en ligne. Un produit inconnu se complète une fois et reste mémorisé.
 
 Table Ciqual (environ 3 000 aliments génériques) : `npm run aliments` la télécharge depuis le site de
 l'ANSES et l'écrit dans `src/data/ciqual.json`, à committer. Si le site ne répond pas, télécharger

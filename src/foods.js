@@ -31,13 +31,48 @@ const OFF='https://world.openfoodfacts.org/api/v2/product/';
 export const validCode=c=>/^\d{8}$|^\d{12,14}$/.test(c);
 /* Renvoie {found:true,prod} | {found:false} ; lève une erreur hors connexion */
 export async function lookupOFF(code){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
- try{const r=await fetch(`${OFF}${encodeURIComponent(code)}?fields=code,product_name,product_name_fr,generic_name_fr,brands,quantity,serving_quantity,nutriments&lc=fr`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+ try{const r=await fetch(`${OFF}${encodeURIComponent(code)}?fields=code,product_name,product_name_fr,generic_name_fr,brands,quantity,product_quantity,product_quantity_unit,serving_quantity,serving_size,nutriscore_grade,image_front_small_url,nutriments&lc=fr`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
   if(r.status===404)return{found:false};if(!r.ok)throw new Error('Open Food Facts ne répond pas ('+r.status+')');
   const d=await r.json();if(d.status!==1||!d.product)return{found:false};const p=d.product,n=p.nutriments||{};
   const kcal=has(n['energy-kcal_100g'])?num(n['energy-kcal_100g']):has(n.energy_100g)?num(n.energy_100g)/4.184:null;
-  const name=(p.product_name_fr||p.product_name||p.generic_name_fr||'').trim();
-  return{found:true,prod:{id:String(code),n:name,b:String(p.brands||'').split(',')[0].trim(),k:kcal==null?null:Math.round(kcal),p:r1(n.proteins_100g),g:r1(n.carbohydrates_100g),l:r1(n.fat_100g),sv:num(p.serving_quantity)||null,qt:p.quantity||''}}}
+  const name=(p.product_name_fr||p.product_name||p.generic_name_fr||'').trim(),ns=String(p.nutriscore_grade||'').toLowerCase();
+  const img=/^https:\/\/images\.openfoodfacts\.org\//.test(p.image_front_small_url||'')?p.image_front_small_url:'';
+  return{found:true,prod:{id:String(code),n:name,b:String(p.brands||'').split(',')[0].trim(),k:kcal==null?null:Math.round(kcal),p:r1(n.proteins_100g),g:r1(n.carbohydrates_100g),l:r1(n.fat_100g),
+   sg:r1(n.sugars_100g),fi:r1(n.fiber_100g),sa:r1(n.salt_100g),sf:r1(n['saturated-fat_100g']),
+   sv:num(p.serving_quantity)||null,qt:String(p.quantity||'').trim(),pk:pkGrams(p.product_quantity,p.product_quantity_unit,p.quantity),ml:isLiq(p.product_quantity_unit,p.quantity),ns:/^[a-e]$/.test(ns)?ns:'',img}}}
  finally{clearTimeout(t)}}
+/* Contenance du paquet en grammes (ou en ml, comptés comme des grammes) : « 400 g », « 1 L », « 6 x 125 g » */
+export function pkGrams(q,u,txt){const U={g:1,gr:1,kg:1000,ml:1,cl:10,dl:100,l:1000};
+ if(num(q)>0&&U[String(u||'g').toLowerCase()]){const v=num(q)*U[String(u||'g').toLowerCase()];return v>=5&&v<=5000?Math.round(v):null}
+ const m=String(txt||'').toLowerCase().replace(',','.').match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|g|gr|ml|cl|dl|l)\b/);
+ if(!m)return null;const v=(m[1]?+m[1]:1)*+m[2]*U[m[3]];return v>=5&&v<=5000?Math.round(v):null}
+/* vendu en litres : les quantités se disent en ml (1 ml compté comme 1 g) */
+export const isLiq=(u,txt)=>/^(ml|cl|dl|l)$/i.test(String(u||''))||(!u&&/\d\s*(ml|cl|dl|l)\b/i.test(String(txt||'')))?1:0;
+/* Petite vignette du produit (photo Open Food Facts), gardée sur l'appareil pour s'afficher hors connexion */
+export async function thumbOf(url,size=96){if(!url)return'';const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+ try{const r=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)return'';const bm=await createImageBitmap(await r.blob());
+  const k=Math.min(1,size/Math.max(bm.width,bm.height)),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k)),cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(bm,0,0,w,h);bm.close&&bm.close();return cv.toDataURL('image/jpeg',.72)}
+ catch(e){return''}finally{clearTimeout(t)}}
+/* Famille d'un aliment d'après son nom, pour sa vignette quand il n'a pas de photo. À égalité, l'ordre compte
+   (« pain au chocolat » est sucré, « pomme de terre » est un féculent, « beurre de cacahuète » un oléagineux). */
+const FAM=[
+ ['f_sweet',/chocolat|p[aâ]te à tartiner|g[aâ]teau|biscuit|bonbon|confiture|\bmiel\b|sucre|\bglaces?\b|cookie|brioche|croissant|viennoiserie|pain au chocolat|tarte|dessert|cr[eê]pe|barre|madeleine|muffin|donut|beignet|nutella|caramel|praline|cr[eè]me (dessert|glac)/],
+ ['f_nut',/beurre de cacahu|\bnoix|amande|cajou|noisette|cacahu[eè]te|pistache|graines?\b|ol[eé]agineu/],
+ ['f_fish',/poisson|\bthon|saumon|sardine|cabillaud|maquereau|crevette|colin|truite|surimi|moule|hareng|anchois|lieu\b|merlu|fruits de mer|calamar/],
+ ['f_meat',/poulet|b(oe|œ)uf|\bporc|jambon|steak|viande|dinde|\bveau|agneau|saucisse|saucisson|lardon|bacon|kebab|burger|canard|chorizo|merguez|r[oô]ti de|escalope|nugget|p[aâ]t[eé] de|rillette|volaille/],
+ ['f_egg',/(oe|œ)ufs?\b|omelette/],
+ ['f_drink',/\bcaf[eé]\b|\bth[eé]\b|\beau\b|\bjus\b|soda|bi[eè]re|\bvin\b|boisson|smoothie|coca|limonade|sirop|infusion|tisane|whey|shake/],
+ ['f_dairy',/\blait\b|yaourt|yogourt|yoghourt|fromage|skyr|emmental|comt[eé]|mozzarella|camembert|ch[eè]vre|feta|ricotta|k[eé]fir|petit[- ]suisse|cr[eè]me fra[iî]che|laitage/],
+ ['f_grain',/\bpains?\b|p[aâ]tes|spaghetti|tagliatelle|penne|coquillette|\briz\b|c[eé]r[eé]ale|flocons|avoine|muesli|granola|baguette|biscotte|azyme|quinoa|semoule|pommes? de terre|patate|frites|pur[eé]e|tortilla|wrap|galette|\bbl[eé]\b|boulgour|lentille|pois chiche|haricots? (rouge|blanc|sec)|f[eé]culent|gnocchi|couscous|sandwich|pizza|toast/],
+ ['f_fruit',/pomme|banane|orange|fraise|\bfruit|poire|kiwi|raisin|mangue|ananas|abricot|p[eê]che|cerise|compote|myrtille|framboise|citron|cl[eé]mentine|mandarine|melon|past[eè]que|datte|figue|prune|pamplemousse|litchi|grenade/],
+ ['f_veg',/carotte|salade|laitue|m[aâ]che|roquette|l[eé]gume|tomate|courgette|brocoli|[eé]pinard|haricot|poivron|concombre|\bchou|potiron|potimarron|courge|soupe|velout[eé]|crudit[eé]|champignon|aubergine|petits? pois|poireau|ratatouille|avocat|radis|betterave|endive|asperge|artichaut|oignon|gaspacho|c[eé]leri|navet/],
+ ['f_fat',/huile|beurre|margarine|mayonnaise|vinaigrette|\bsauce/],
+];
+/* \\b de JavaScript ne connaît pas les lettres accentuées (« thé ») : une vraie limite de mot, accents compris */
+const L='a-zà-ÿœ',WB=`(?:(?<![${L}])(?=[${L}])|(?<=[${L}])(?![${L}]))`,FAMR=FAM.map(([k,re])=>[k,new RegExp(re.source.replaceAll('\\b',WB))]);
+/* plat composé : c'est l'ingrédient nommé en premier qui l'emporte (« Bowl quinoa, pois chiches, feta » est un féculent) */
+export function foodFam(name){const s=String(name||'').toLowerCase();let best='plate',at=1e9;for(const [k,re] of FAMR){const m=re.exec(s);if(m&&m.index<at){at=m.index;best=k}}return best}
 const r1=v=>has(v)?Math.round(num(v)*10)/10:null;
 
 /* ---------- caméra et décodage ---------- */

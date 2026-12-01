@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -620,8 +620,10 @@ try {
       asked.push(code);
       if (offline) return r.abort('internetdisconnected');
       if (code === '3017620422003') return r.fulfill({ json: { status: 1, code, product: { product_name_fr: 'Pâte à tartiner', brands: 'Marque test', serving_quantity: 15, nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9 } } } });
+      if (code === '5000000000003') return r.fulfill({ json: { status: 1, code, product: { product_name_fr: 'biscuits fourrés', brands: 'Marque test', quantity: '300 g', product_quantity: 300, product_quantity_unit: 'g', nutriscore_grade: 'e', image_front_small_url: 'https://images.openfoodfacts.org/images/test.png', nutriments: { 'energy-kcal_100g': 480, proteins_100g: 6, carbohydrates_100g: 68, fat_100g: 20, sugars_100g: 35, fiber_100g: 3.5, salt_100g: 0.5, 'saturated-fat_100g': 9 } } } });
       return r.fulfill({ json: { status: 0, code } });
     });
+    await page.route('https://images.openfoodfacts.org/**', (r) => r.fulfill({ body: readFileSync(join(root, 'public/icon-192.png')), contentType: 'image/png' }));
     await page.goto(url);
     await page.evaluate(() => window.carnet.loadDemo());
     await page.waitForFunction(() => document.querySelector('#plan li'), null, { timeout: 30000 });
@@ -696,6 +698,34 @@ try {
       expect(!asked.length, 'Open Food Facts interrogé pour un produit connu');
       await page.click('#msl');
       offline = false;
+    });
+
+    await step('fiche produit : photo, Nutri-Score, paquet, repères, puis « Scannés » en un toucher', async () => {
+      // code tapé à la main : la caméra simulée filme un autre code-barres, on la coupe le temps de cette étape
+      await page.evaluate(() => { window.__gum = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('nocam')); });
+      await page.click('.tplus'); await page.click('#sheet [data-q="food"]'); await page.click('#msheet .scanb');
+      await page.waitForSelector('#scan:not([hidden])');
+      await page.fill('#sccode', '5000000000003'); await page.press('#sccode', 'Enter');
+      await page.waitForSelector('#fpick:not([hidden]) .pk-card');
+      const t = await text(page, '#fpick');
+      expect(/Biscuits fourrés/.test(t), 'nom sans majuscule ou absent');
+      expect(/Nutri-Score/.test(t) && /\bE\b/.test(await text(page, '.pk-ns')), 'Nutri-Score absent');
+      expect(await page.$('#fpick .pk-img img'), 'photo du produit absente');
+      expect(await page.$('[data-act="pickq"][data-q="300"]') && /Tout le paquet/.test(t), 'portion « tout le paquet » absente');
+      expect(/Assez sucré/.test(await text(page, '#pkh')), 'repère sur les sucres absent');
+      expect(/il te restera|au-dessus/.test(await text(page, '#pkr')), 'effet sur la journée absent');
+      await page.click('[data-act="pickq"][data-q="150"]');
+      expect(/Ajouter · 720 kcal/.test(await text(page, '#pkgo')), 'bouton sans le total : ' + await text(page, '#pkgo'));
+      await page.click('[data-act="pickadd"]');
+      await page.waitForSelector('#fbasket:not([hidden])');
+      await page.click('[data-act="ftab"][data-t="prod"]');
+      await page.waitForSelector('#mprods:not([hidden]) [data-act="mplus"]');
+      const n0 = (await items()).length;
+      await page.click('#mprods [data-act="mplus"]');
+      await page.waitForFunction(() => /2 ajoutés/.test(document.querySelector('#fbasket').textContent));
+      expect((await items()).length === n0 + 1 && (await items()).filter((x) => /Biscuits fourrés.*150 g/i.test(x)).length === 2, 'le « + » doit reprendre la portion habituelle');
+      await done();
+      await page.evaluate(() => { navigator.mediaDevices.getUserMedia = window.__gum; });
     });
 
     const typeCode = async (c) => {
