@@ -9,9 +9,10 @@ import {BASICS} from './basics.js';
 
 /* ---------- recherche ---------- */
 let CIQ=null,ciqP=null;
-/* Table Ciqual : [code, nom, kcal, protéines, glucides, lipides] pour 100 g (générée par npm run aliments) */
+/* Table Ciqual : [code, nom, kcal, protéines, glucides, lipides, sucres, fibres, sel, AG saturés] pour 100 g
+   (générée par npm run aliments ; les quatre dernières teneurs peuvent manquer) */
 export function loadCiqual(){if(CIQ)return Promise.resolve(CIQ);
- return ciqP||(ciqP=import('./data/ciqual.json').then(m=>{const a=m.default||[];CIQ=a.map(r=>({id:'c'+r[0],n:r[1],k:r[2],p:r[3],g:r[4],l:r[5],src:'ciqual',w:plain(r[1]).split(/[^a-z0-9]+/).filter(Boolean)}));return CIQ}).catch(()=>{CIQ=[];return CIQ}))}
+ return ciqP||(ciqP=import('./data/ciqual.json').then(m=>{const a=m.default||[];CIQ=a.map(r=>({id:'c'+r[0],n:r[1],k:r[2],p:r[3],g:r[4],l:r[5],sg:r[6]??null,fi:r[7]??null,sa:r[8]??null,sf:r[9]??null,src:'ciqual',w:plain(r[1]).split(/[^a-z0-9]+/).filter(Boolean)}));return CIQ}).catch(()=>{CIQ=[];return CIQ}))}
 export const ciqualCount=()=>CIQ?CIQ.length:null;
 const words=s=>plain(s).split(/[^a-z0-9]+/).filter(Boolean);
 /* Aliments courants, embarqués : valeurs moyennes pour 100 g et une portion naturelle (« 1 pomme », 150 g) */
@@ -63,7 +64,7 @@ const FAM=[
  ['f_meat',/poulet|b(oe|œ)uf|\bporc|jambon|steak|viande|dinde|\bveau|agneau|saucisse|saucisson|lardon|bacon|kebab|burger|canard|chorizo|merguez|r[oô]ti de|escalope|nugget|p[aâ]t[eé] de|rillette|volaille/],
  ['f_egg',/(oe|œ)ufs?\b|omelette/],
  ['f_drink',/\bcaf[eé]\b|\bth[eé]\b|\beau\b|\bjus\b|soda|bi[eè]re|\bvin\b|boisson|smoothie|coca|limonade|sirop|infusion|tisane|whey|shake/],
- ['f_dairy',/\blait\b|yaourt|yogourt|yoghourt|fromage|skyr|emmental|comt[eé]|mozzarella|camembert|ch[eè]vre|feta|ricotta|k[eé]fir|petit[- ]suisse|cr[eè]me fra[iî]che|laitage/],
+ ['f_dairy',/\blait\b|yaourt|yogourt|yoghourt|fromage|skyr|emmental|comt[eé]|mozzarella|camembert|ch[eè]vre|feta|ricotta|k[eé]fir|petit[- ]suisse|cr[eè]me fra[iî]che|laitage|brie|beaufort|roquefort|reblochon|cantal|gruy[eè]re|parmesan|raclette|munster|tomme|abondance|saint-nectaire|morbier|ossau|coulommiers|mascarpone|halloumi|gouda|edam|cheddar/],
  ['f_grain',/\bpains?\b|p[aâ]tes|spaghetti|tagliatelle|penne|coquillette|\briz\b|c[eé]r[eé]ale|flocons|avoine|muesli|granola|baguette|biscotte|azyme|quinoa|semoule|pommes? de terre|patate|frites|pur[eé]e|tortilla|wrap|galette|\bbl[eé]\b|boulgour|lentille|pois chiche|haricots? (rouge|blanc|sec)|f[eé]culent|gnocchi|couscous|sandwich|pizza|toast/],
  ['f_fruit',/pomme|banane|orange|fraise|\bfruit|poire|kiwi|raisin|mangue|ananas|abricot|p[eê]che|cerise|compote|myrtille|framboise|citron|cl[eé]mentine|mandarine|melon|past[eè]que|datte|figue|prune|pamplemousse|litchi|grenade/],
  ['f_veg',/carotte|salade|laitue|m[aâ]che|roquette|l[eé]gume|tomate|courgette|brocoli|[eé]pinard|haricot|poivron|concombre|\bchou|potiron|potimarron|courge|soupe|velout[eé]|crudit[eé]|champignon|aubergine|petits? pois|poireau|ratatouille|avocat|radis|betterave|endive|asperge|artichaut|oignon|gaspacho|c[eé]leri|navet/],

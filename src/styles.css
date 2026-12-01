@@ -1878,3 +1878,20 @@ ul#favs{display:block;margin:0 0 6px;padding:0;overflow:hidden;flex-wrap:nowrap}
 /* le bouton d'ajout reste sous le pouce, même en faisant défiler la fiche */
 .pick .pk-act{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:14px 16px 6px;background:linear-gradient(transparent,var(--bg) 26%)}
 @media (prefers-reduced-motion:reduce){.fact{transition:none}}
+/* photo du produit : toucher pour l'agrandir */
+.pk-zoom{position:relative;padding:0;border:0;background:none;border-radius:1.1rem;cursor:zoom-in;transition:transform .35s var(--spring)}
+.pk-zoom:active{transform:scale(.94);transition-duration:.08s}
+.pk-zoom>i{position:absolute;right:-5px;bottom:-5px;width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--on-tint);box-shadow:0 0 0 2px var(--panel)}
+.pk-zoom>i svg{width:.8rem;height:.8rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#zoom{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(var(--sat) + 24px) 20px calc(var(--sab) + 24px);background:rgba(8,9,12,.78);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);cursor:zoom-out;animation:zfade .25s ease-out}
+#zoom[hidden]{display:none}
+#zoom figure{margin:0;display:grid;justify-items:center;gap:14px;animation:zpop .45s var(--spring)}
+#zoom img{display:block;max-width:min(92vw,520px);max-height:62vh;width:auto;height:auto;min-width:min(60vw,280px);object-fit:contain;background:#fff;border-radius:22px;padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#zoom figcaption{display:grid;justify-items:center;gap:2px;text-align:center;color:#f4f1eb}
+#zoom figcaption b{font:700 1.25rem/1.25 var(--serif);letter-spacing:-.012em}
+#zoom figcaption span{font-size:0.9375rem;opacity:.75}
+#zoom figcaption small{margin-top:6px;font-size:0.75rem;opacity:.55}
+#zoom .zclose{background:rgba(255,255,255,.16);color:#fff;min-height:44px;padding:0 22px}
+@keyframes zfade{from{opacity:0}}
+@keyframes zpop{from{opacity:0;transform:scale(.82)}}
+@media (prefers-reduced-motion:reduce){#zoom,#zoom figure{animation:none}.pk-zoom{transition:none}}

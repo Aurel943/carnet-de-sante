@@ -1092,6 +1092,8 @@ document.addEventListener('click',ev=>{unlockAudio();
  case'pickq':buzz();pick.q=+b.dataset.q;$('#pq').value=String(pick.q).replace('.',',');return pickTotal();
  case'pickadd':return addPicked();
  case'pickback':pick=null;renderPick();msBar();return;
+ case'pkzoom':return pick&&openZoom(pick.f);
+ case'zoomclose':return closeZoom();
  case'scan':return openScan();
  case'breath':return openBreath();
  case'bzmin':bzMin=+b.dataset.m;buzz();return bzSeg();
@@ -1150,7 +1152,7 @@ addEventListener('hashchange',()=>{$('#sheet').hidden=true;buzz();const v=cur(),
  vt(()=>{route();scrollTo(0,0)},zoomFrom?'zoom':'tab')});
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
  const tabs=['aujourdhui','effort','recuperation','sommeil','nutrition','tendances','plus'];
- if(e.key==='Escape'){if(!$('#breath').hidden)return closeBreath();if(!$('#dlg').hidden)return closeDlg('cancel');if(!$('#scan').hidden)return closeScan();$('#sheet').hidden=true;closeSheet();if(!$('#brief').hidden)hideBrief();hideCele();return}
+ if(e.key==='Escape'){if(zoomOn())return closeZoom();if(!$('#breath').hidden)return closeBreath();if(!$('#dlg').hidden)return closeDlg('cancel');if(!$('#scan').hidden)return closeScan();$('#sheet').hidden=true;closeSheet();if(!$('#brief').hidden)hideBrief();hideCele();return}
  if(/^[1-7]$/.test(e.key)){location.hash=tabs[+e.key-1];return}
  if(e.key==='n'||e.key==='N'){e.preventDefault();$('.tplus').click();return}
  if(!$('#dn').hidden){if(e.key==='ArrowLeft')goDay(-1);else if(e.key==='ArrowRight')goDay(1)}});
@@ -1399,7 +1401,7 @@ function renderPick(){const el=$('#fpick');$('#fsearch').hidden=!!pick;$('.fsr')
  const sub=pick.edit?`Code-barres ${esc(f.id)} · valeurs pour 100 g, sur l'emballage`:esc([f.b,f.qt||(pk?fx(pk)+' g':''),f.src==='off'||f.src==='mine'?'':SRC[f.src]].filter(Boolean).join(' · '));
  const ns=f.ns&&NSC[f.ns]?`<span class="pk-ns" style="--c:${NSC[f.ns]}"><span>Nutri-Score</span><b>${f.ns.toUpperCase()}</b></span>`:'';
  el.innerHTML=`<div class="pick">${pick.note?`<p class="vd">${esc(pick.note)}</p>`:''}
-  <div class="pk-card">${thumb(f,'pk-img')}<span class="pk-id"><b>${pick.edit?(f.src==='mine'?'Nouveau produit':'À compléter'):esc(capF(f.n))}</b><small>${sub}</small>${ns}</span>${star}</div>
+  <div class="pk-card">${f.th||f.img?`<button type="button" class="pk-zoom" data-act="pkzoom" aria-label="Voir la photo en grand">${thumb(f,'pk-img')}<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"/></svg></i></button>`:thumb(f,'pk-img')}<span class="pk-id"><b>${pick.edit?(f.src==='mine'?'Nouveau produit':'À compléter'):esc(capF(f.n))}</b><small>${sub}</small>${ns}</span>${star}</div>
   ${pick.edit?`<div class="pk-ed"><label>Nom<input id="pk-n" value="${esc(f.n)}" placeholder="ex. Yaourt grec nature"></label><label>Calories (kcal)<input id="pk-k" inputmode="decimal" value="${f.k??''}"></label><label>Protéines (g)<input id="pk-p" inputmode="decimal" value="${f.p??''}"></label><label>Glucides (g)<input id="pk-g" inputmode="decimal" value="${f.g??''}"></label><label>Lipides (g)<input id="pk-l" inputmode="decimal" value="${f.l??''}"></label></div>`:''}
   <div class="pk-tot"><b id="pkk">0</b><span>kcal</span></div>
   <p class="pk-r" id="pkr"></p>
@@ -1438,6 +1440,16 @@ function addPicked(){if(pick.quick){const k=num($('#qk-k').value),p=num($('#qk-p
 function finishPick(o){const ek=pick.ek;pick=null;
  if(ek!=null){const D=getDay(S.day),old=D.items[ek];D.items[ek]={...old,...o,m:old.m,t:old.t};if(!o.q){delete D.items[ek].q;delete D.items[ek].c}put.day(S.day);renderNutri();buzz('ok');closeSheet();toast('Modifié');return}
  renderPick();msBar();addNow(o)}
+/* Photo du produit en grand : la vignette s'affiche tout de suite, la photo en meilleure résolution la remplace
+   dès qu'elle arrive (en ligne). Toucher n'importe où, « Fermer » ou Échap referment. */
+const bigImg=u=>String(u||'').replace(/\.(100|200)\.jpg$/,'.400.jpg');
+const zoomOn=()=>{const z=$('#zoom');return!!z&&!z.hidden};
+function openZoom(f){const src=f.img||f.th;if(!src)return;let z=$('#zoom');
+ if(!z){z=document.createElement('div');z.id='zoom';z.setAttribute('role','dialog');z.setAttribute('aria-modal','true');z.dataset.act='zoomclose';document.body.append(z)}
+ z.innerHTML=`<figure><img alt="${esc('Photo : '+capF(f.n))}" src="${esc(f.th||f.img)}" referrerpolicy="no-referrer"><figcaption><b>${esc(capF(f.n))}</b>${f.b?`<span>${esc(f.b)}</span>`:''}${f.img?'<small>Photo : Open Food Facts</small>':''}</figcaption></figure><button type="button" class="btn zclose" data-act="zoomclose">Fermer</button>`;
+ z.hidden=false;document.documentElement.classList.add('zoom-open');buzz();setTimeout(()=>z.querySelector('.zclose')?.focus({preventScroll:true}),60);
+ if(f.img){const big=new Image();big.referrerPolicy='no-referrer';big.onload=()=>{const im=z.querySelector('img');if(im&&!z.hidden)im.src=big.src};big.onerror=()=>{if(f.img!==f.th){const im=z.querySelector('img');if(im)im.src=f.img}};big.src=bigImg(f.img)}}
+function closeZoom(){const z=$('#zoom');if(!z||z.hidden)return;z.hidden=true;z.innerHTML='';document.documentElement.classList.remove('zoom-open');const b=$('#fpick .pk-zoom');if(b)b.focus({preventScroll:true})}
 /* toucher un aliment noté : on change la quantité, ou on le supprime */
 function openEdit(k){const x=dayIt(S.day)[k];if(!x)return;const m=MEALS.includes(x.m)?x.m:'Collation',f=asFood(x);
  if(f)openPick(f,'',{q:num(x.q)||100,ek:k,meal:m});else openPick({n:itemName(x),k:kcalOf(x),p:num(x.p)},'',{quick:true,ek:k,meal:m})}

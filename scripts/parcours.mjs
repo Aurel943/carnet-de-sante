@@ -639,6 +639,11 @@ try {
       await page.fill('#fq', 'riz');
       await page.waitForSelector('#fres [data-act="fpick"]');
       expect(/Riz blanc/.test(await text(page, '#fres')), 'aliment courant introuvable');
+      // table Ciqual de l'ANSES embarquée : un aliment qu'elle seule connaît
+      await page.fill('#fq', 'abondance');
+      await page.waitForFunction(() => /Abondance/.test(document.querySelector('#fres').textContent), null, { timeout: 8000 });
+      await page.fill('#fq', 'riz');
+      await page.waitForSelector('#fres [data-act="fpick"]');
       await page.click('#fres [data-act="fpick"]');
       await page.fill('#pq', '150');
       expect(/kcal/.test(await text(page, '#pkr')), 'pas de total calculé');
@@ -713,6 +718,13 @@ try {
       expect(await page.$('#fpick .pk-img img'), 'photo du produit absente');
       expect(await page.$('[data-act="pickq"][data-q="300"]') && /Tout le paquet/.test(t), 'portion « tout le paquet » absente');
       expect(/Assez sucré/.test(await text(page, '#pkh')), 'repère sur les sucres absent');
+      // la photo s'agrandit d'un toucher, et se referme
+      await page.click('#fpick .pk-zoom');
+      await page.waitForSelector('#zoom:not([hidden]) img');
+      expect(/Biscuits fourrés/.test(await text(page, '#zoom figcaption')), 'légende de la photo absente');
+      await page.click('#zoom .zclose');
+      await page.waitForSelector('#zoom', { state: 'hidden' });
+      expect(await visible(page, '#fpick .pk-card'), 'la fiche doit rester ouverte après la photo');
       expect(/il te restera|au-dessus/.test(await text(page, '#pkr')), 'effet sur la journée absent');
       await page.click('[data-act="pickq"][data-q="150"]');
       expect(/Ajouter · 720 kcal/.test(await text(page, '#pkgo')), 'bouton sans le total : ' + await text(page, '#pkgo'));

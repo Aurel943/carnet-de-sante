@@ -171,9 +171,12 @@ est envoyé, puis la photo du produit est téléchargée (sans identifiant) et g
 l'appareil, pour s'afficher hors connexion. Les produits scannés avant les photos sont relus une fois, au
 premier passage en ligne. Un produit inconnu se complète une fois et reste mémorisé.
 
-Table Ciqual (environ 3 000 aliments génériques) : `npm run aliments` la télécharge depuis le site de
-l'ANSES et l'écrit dans `src/data/ciqual.json`, à committer. Si le site ne répond pas, télécharger
-« Table au format XML » sur https://ciqual.anses.fr puis `npm run aliments -- chemin/vers/l-archive.zip`.
+Table Ciqual (3 341 aliments génériques, édition du 3 novembre 2025) : `npm run aliments` la télécharge
+depuis le site de l'ANSES et l'écrit dans `src/data/ciqual.json`, à committer, avec les calories, protéines,
+glucides, lipides, et aussi les sucres, fibres, sel et graisses saturées (pour les repères de la fiche).
+Si ciqual.anses.fr ne répond pas (maintenance), le script prend la copie officielle déposée par l'ANSES sur
+Recherche Data Gouv (doi:10.57745/RDMHWY, même licence). En dernier recours : télécharger « Table au format
+XML » sur https://ciqual.anses.fr puis `npm run aliments -- chemin/vers/l-archive.zip`.
 
 ```bash
 npm run parcours  # tests de parcours : l'appli parcourue comme sur un iPhone, le matin et le soir
