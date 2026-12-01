@@ -44,18 +44,21 @@ export function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return dr
  const maps=c.series.map(se=>new Map(se.pts.map(p=>[p.x,p.y]))),dates=[...new Set(all.map(p=>p.x))].sort(),dx=dates.map(x=>Xf(Date.parse(x))),tfd=c.tf||(v=>fm(v)+(c.unit?' '+c.unit:''));
  f._g={hit:x=>{let bi=-1,bd=Infinity;for(let i=0;i<dx.length;i++){const q=Math.abs(dx[i]-x);if(q<bd){bd=q;bi=i}}if(bi<0||bd>40)return null;const dt=dates[bi],gx=dx[bi],rows=[],mk=[];
   c.series.forEach((se,i)=>{const v=maps[i].get(dt);if(v==null)return;mk.push([gx,Y(v),se.col]);rows.push(`<div><i class="sw" style="background:${se.col}"></i>${se.name?esc(se.name)+' : ':''}<b>${esc((se.tf||tfd)(v))}</b></div>`)});
-  if(!rows.length)return null;const key=dt;for(const [se,m,b] of avgs){const q=b.find(z=>z.x===dt),tf2=se.tf||tfd;if(q)rows.push(`<div class="d">Plage habituelle (±${hw} j) : ${esc(tf2(q.lo))} à ${esc(tf2(q.hi))}</div>`);const v=maps[c.series.indexOf(se)].get(dt);if(v!=null)rows.push(`<div class="d">${esc(se.name||'')} vs moyenne de la période (${esc((se.tf||tfd)(m))}) : <b>${v-m>0?'+':''}${esc((se.df||c.df||se.tf||tfd)(Math.abs(v-m))).replace(/^/,v-m<0?'−':'')}</b></div>`)}return{key,gx,mk,ty:Math.min(...mk.map(m=>m[1])),html:`<div class="d">${esc(dLong(dt))}</div>${rows.join('')}${MK&&MK[dt]?MK[dt].map(m=>`<div class="d"><svg class="tic" viewBox="0 0 24 24" style="color:${icoCol(m.k)}">${(ICO[m.k]||[''])[0]}</svg>${esc(m.t)}</div>`).join(''):''}${c.band?`<div class="d">ta normale : ${esc(fm(c.band[0]))} à ${esc(fm(c.band[1]))}</div>`:''}`}}};
+  if(!rows.length)return null;const key=dt;for(const [se,m,b] of avgs){const q=b.find(z=>z.x===dt),tf2=se.tf||tfd;if(q)rows.push(`<div class="d">Plage habituelle (±${hw} j) : ${esc(tf2(q.lo))} à ${esc(tf2(q.hi))}</div>`);const v=maps[c.series.indexOf(se)].get(dt);if(v!=null)rows.push(`<div class="d">${esc(se.name||'')} vs moyenne de la période (${esc((se.tf||tfd)(m))}) : <b>${v-m>0?'+':''}${esc((se.df||c.df||se.tf||tfd)(Math.abs(v-m))).replace(/^/,v-m<0?'−':'')}</b></div>`)}return{key,gx,mk,html:`<div class="d">${esc(dLong(dt))}</div>${rows.join('')}${MK&&MK[dt]?MK[dt].map(m=>`<div class="d"><svg class="tic" viewBox="0 0 24 24" style="color:${icoCol(m.k)}">${(ICO[m.k]||[''])[0]}</svg>${esc(m.t)}</div>`).join(''):''}${c.band?`<div class="d">ta normale : ${esc(fm(c.band[0]))} à ${esc(fm(c.band[1]))}</div>`:''}`}}};
  interact(f)}
+/* bords visibles autour d'un graphique : entre la barre du haut et la barre d'onglets, et dans la feuille ou la zone qui défile qui le contient */
+function clipOf(f){let t=0,b=innerHeight;const ab=document.querySelector('#appbar'),q=ab&&ab.getBoundingClientRect(),tb=document.querySelector('#tabs'),u=tb&&tb.getBoundingClientRect();if(q&&q.height)t=q.bottom;if(u&&u.height&&u.top>innerHeight/2)b=u.top;
+ for(let p=f.parentElement;p&&p!==document.body;p=p.parentElement){if(getComputedStyle(p).overflowY!=='visible'){const r=p.getBoundingClientRect();t=Math.max(t,r.top);b=Math.min(b,r.bottom);break}}return[t,b]}
 export function interact(f){if(f._i)return;f._i=1;const ov=document.createElement('div');ov.className='ov';f.appendChild(ov);
  const hide=()=>{ov.innerHTML='';if(f._lk!=null){f._lk=null;if(f._d&&f._d.onScrub)f._d.onScrub(null)}};
  const move=e=>{const g=f._g;if(!g)return hide();const r=f.getBoundingClientRect(),x=e.clientX-r.left,res=g.hit(x,e.clientY-r.top);if(!res)return hide();
   if(res.key!==f._lk){f._lk=res.key;if(e.pointerType!=='mouse')buzz();if(f._d&&f._d.onScrub)f._d.onScrub(res.key)}
   ov.innerHTML=(res.gx!=null?`<i class="guide" style="left:${res.gx}px"></i>`:'')+(res.mk||[]).map(m=>`<i class="mk" style="left:${m[0]}px;top:${m[1]}px;background:${m[2]}"></i>`).join('')+`<div class="tip">${res.html}</div>`;
   const t=ov.querySelector('.tip'),tw=t.offsetWidth,th=t.offsetHeight,ax=res.gx??x;
-  /* out : la bulle sort du graphique (au-dessus, centrée sur le curseur ; dessous, sur la légende, si la barre du haut la cacherait), pour ne rien cacher */
-  if(res.out){const tb=document.querySelector('#appbar'),hh=tb?Math.max(0,tb.getBoundingClientRect().bottom):0,up=r.top-th-8>hh+4;
-   t.style.left=clamp(ax-tw/2,0,Math.max(0,r.width-tw))+'px';t.style.top=(up?-th-8:r.height+8)+'px';return}
-  let lx=ax+14;if(lx+tw>r.width)lx=ax-14-tw;t.style.left=Math.max(0,lx)+'px';t.style.top=clamp((res.ty??(e.clientY-r.top))-th-10,0,Math.max(0,r.height-th))+'px'};
+  /* La bulle sort du graphique pour ne rien cacher : au-dessus, centrée sur le curseur ; dessous (sur la légende) quand
+     la barre du haut ou le bord de la feuille qui défile la couperait. */
+  const [cT,cB]=clipOf(f),up=r.top-th-8>=cT+4||r.top-cT>cB-r.bottom;
+  t.style.left=clamp(ax-tw/2,0,Math.max(0,r.width-tw))+'px';t.style.top=(up?-th-8:r.height+8)+'px'};
  f.addEventListener('pointermove',move);f.addEventListener('pointerdown',move);f.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});f.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hide()});f.addEventListener('pointercancel',hide);
  /* Au doigt, comme dans Santé : le premier mouvement décide. De côté (ou après un appui d'un instant), on parcourt le
     graphique et la page ne défile plus jusqu'à ce qu'on lève le doigt, même si le doigt monte ou descend ensuite ;
@@ -82,7 +85,7 @@ export function drawDay(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth
  s.innerHTML=g;
  f._g={hit:x=>{const m=clamp((x-pl)/(W-pl-pr)*1440,0,1439);let i=Math.floor(m/15),v=h[i];for(let k=1;k<=2&&!v;k++){if(h[i-k]){i-=k;v=h[i]}else if(h[i+k]){i+=k;v=h[i]}}
   const inS=(c.sleep||[]).some(([a,b])=>m>=a&&m<b),inW=(c.wk||[]).some(([a,b])=>m>=a&&m<b),hh=Math.floor(m/60),sv=(c.stress||[])[hh];if(!v&&!inS&&!inW)return null;
-  return{key:i,gx:Xf(i*15+7.5),mk:v?[[Xf(i*15+7.5),Y(v),'var(--hrt)']]:[],ty:v?Y(v):40,html:`<div class="d">${hm(i*15)} – ${hm(i*15+15)}</div>${v?`<div><i class="sw" style="background:var(--hrt)"></i>FC moyenne : <b>${v} bpm</b></div>`:''}${inS?'<div><i class="sw" style="background:var(--slp)"></i>Sommeil</div>':''}${inW?'<div><i class="sw" style="background:var(--eff)"></i>Entraînement</div>':''}${sv?`<div><i class="sw" style="background:var(--str)"></i>Stress entre ${hh}h et ${hh+1}h : <b>${sv} / 100</b></div>`:''}`}}};
+  return{key:i,gx:Xf(i*15+7.5),mk:v?[[Xf(i*15+7.5),Y(v),'var(--hrt)']]:[],html:`<div class="d">${hm(i*15)} – ${hm(i*15+15)}</div>${v?`<div><i class="sw" style="background:var(--hrt)"></i>FC moyenne : <b>${v} bpm</b></div>`:''}${inS?'<div><i class="sw" style="background:var(--slp)"></i>Sommeil</div>':''}${inW?'<div><i class="sw" style="background:var(--eff)"></i>Entraînement</div>':''}${sv?`<div><i class="sw" style="background:var(--str)"></i>Stress entre ${hh}h et ${hh+1}h : <b>${sv} / 100</b></div>`:''}`}}};
  interact(f)}
 export function drawHyp(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,H2=f.clientHeight;if(!W)return;const sg2=c.segs||[];f.classList.toggle('nodata',!sg2.length);
  if(!sg2.length){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas de détail pour cette nuit';return}
@@ -98,7 +101,7 @@ export function drawHyp(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth
  if(hp.length>1){const ys=hp.map(p=>p[1]),y0=Math.min(...ys)-3,y1=Math.max(...ys)+3,Y=v=>b0+(1-(v-y0)/(y1-y0))*(b1-b0);
   g+=`<text x="${pl-8}" y="${b0+8}" text-anchor="end" style="fill:var(--hrt)">${Math.round(y1)}</text><text x="${pl-8}" y="${b1}" text-anchor="end" style="fill:var(--hrt)">${Math.round(y0)}</text>`;
   let p='',pv=-99;for(const [m,v] of hp){p+=(m-pv>16?'M':'L')+Xf(m).toFixed(1)+' '+Y(v).toFixed(1);pv=m}g+=`<path d="${p}" fill="none" stroke="var(--hrt)" stroke-width="2" stroke-linejoin="round"/>`;
-  const mn=hp.reduce((x,y)=>y[1]<x[1]?y:x);g+=`<circle cx="${Xf(mn[0])}" cy="${Y(mn[1])}" r="4" fill="var(--hrt)"/><text class="lab" x="${Xf(mn[0])}" y="${Y(mn[1])+16}" text-anchor="middle">${mn[1]} bpm</text>`}
+  const mn=hp.reduce((x,y)=>y[1]<x[1]?y:x);g+=`<circle cx="${Xf(mn[0])}" cy="${Y(mn[1])}" r="4" fill="var(--hrt)"/>`}
  if(nv.length){const vs=nv.map(p=>p[1]),v0=Math.min(...vs)*.85,v1=Math.max(...vs)*1.1,Y=v=>b0+(1-(v-v0)/((v1-v0)||1))*(b1-b0);
   g+=`<text x="${W-pr+6}" y="${b0+8}" style="fill:var(--mind)">${Math.round(v1)}</text><text x="${W-pr+6}" y="${b1}" style="fill:var(--mind)">${Math.round(v0)}</text>`;
   g+=nv.map(([m,v])=>`<circle cx="${Xf(m).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="5" fill="var(--mind)" stroke="var(--panel)" stroke-width="2"/>`+(nv.length<=12?`<text class="lab" x="${Xf(m).toFixed(1)}" y="${(Y(v)-9).toFixed(1)}" text-anchor="middle" style="fill:var(--mind)">${Math.round(v)}</text>`:'')).join('')}
@@ -108,7 +111,7 @@ export function drawHyp(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth
  const SN=['Éveil','Paradoxal (REM)','Léger','Profond','Endormi (phase non détaillée)'],SC=['var(--awake)','var(--rem)','var(--core)','var(--deep)','var(--slp)'];
  f._g={hit:x=>{const m=a0+(x-pl)/(W-pl-pr)*(a1-a0);if(m<a0||m>a1)return null;const inn=sorted.filter(([a,b])=>m>=a&&m<b),sx=inn.find(q=>q[2]===0)||inn[0];
   const hv=(c.nh||[])[Math.round((m-c.nh0-2.5)/5)];let pv=null,bd=21;for(const p of nv){const q=Math.abs(p[0]-m);if(q<bd){bd=q;pv=p}}if(!sx&&!hv&&!pv)return null;
-  return{key:Math.round(m),gx:Xf(m),mk:[],out:1,html:`<div class="d">${hhmm(m)}</div>${sx?`<div><i class="sw" style="background:${SC[sx[2]]}"></i>${SN[sx[2]]} : <b>${hhmm(sx[0])} – ${hhmm(sx[1])}</b> (${fmtSl(sx[1]-sx[0])})</div>`:''}${hv?`<div><i class="sw" style="background:var(--hrt)"></i>FC : <b>${hv} bpm</b></div>`:''}${pv?`<div><i class="sw" style="background:var(--mind)"></i>VFC ${hvLab()} à ${hhmm(pv[0])} : <b>${r0(pv[1])} ms</b></div>`:''}`}}};
+  return{key:Math.round(m),gx:Xf(m),mk:[],html:`<div class="d">${hhmm(m)}</div>${sx?`<div><i class="sw" style="background:${SC[sx[2]]}"></i>${SN[sx[2]]} : <b>${hhmm(sx[0])} – ${hhmm(sx[1])}</b> (${fmtSl(sx[1]-sx[0])})</div>`:''}${hv?`<div><i class="sw" style="background:var(--hrt)"></i>FC : <b>${hv} bpm</b></div>`:''}${pv?`<div><i class="sw" style="background:var(--mind)"></i>VFC ${hvLab()} à ${hhmm(pv[0])} : <b>${r0(pv[1])} ms</b></div>`:''}`}}};
  interact(f)}
 export const nar=W=>W<520;
 /* Jauges d'Arden : arc ouvert de 270° (ouverture en bas), dégradé du ton profond au ton clair dessiné
@@ -159,5 +162,5 @@ export function drawWk(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,
  const zi=v=>{const p=v/hmx;return p<.5?-1:p<.6?0:p<.7?1:p<.8?2:p<.9?3:4};
  f._g={hit:x=>{const m=Math.round(x0+(x-pl)/(W-pl-pr)*(x1-x0));let i=m+2,v=h[i];for(let k=1;k<=2&&!v;k++){if(h[i-k]){i-=k;v=h[i]}else if(h[i+k]){i+=k;v=h[i]}}if(!v)return null;
   const mm=i-2,z=zi(v),aft=mm>=c.min;
-  return{key:i,gx:Xf(mm),mk:[[Xf(mm),Y(v),aft?'var(--rec)':'var(--hrt)']],ty:Y(v),html:`<div class="d">${hm(c.st+mm)} · ${mm<0?'avant le début':aft?`${mm-c.min+1} min après la fin`:`${mm+1}e minute`}</div><div><i class="sw" style="background:${aft?'var(--rec)':'var(--hrt)'}"></i>FC : <b>${Math.round(v)} bpm</b></div>${z>=0&&!aft&&mm>=0?`<div class="d">Zone ${z+1}</div>`:''}`}}};
+  return{key:i,gx:Xf(mm),mk:[[Xf(mm),Y(v),aft?'var(--rec)':'var(--hrt)']],html:`<div class="d">${hm(c.st+mm)} · ${mm<0?'avant le début':aft?`${mm-c.min+1} min après la fin`:`${mm+1}e minute`}</div><div><i class="sw" style="background:${aft?'var(--rec)':'var(--hrt)'}"></i>FC : <b>${Math.round(v)} bpm</b></div>${z>=0&&!aft&&mm>=0?`<div class="d">Zone ${z+1}</div>`:''}`}}};
  interact(f)}
