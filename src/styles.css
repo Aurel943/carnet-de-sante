@@ -320,7 +320,7 @@ td.num,th.num{text-align:right}
 /* ---------- graphiques ---------- */
 .fig{position:relative;min-height:250px;touch-action:pan-y}.fig.sm{min-height:180px}.fig.day{min-height:190px}.fig.hyp{min-height:330px}.fig.nodata{min-height:64px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fig text{font:500 11px var(--font);fill:var(--mute);font-variant-numeric:tabular-nums}.fig .lab{font:600 13px var(--round);fill:var(--ink)}
+.fig text{font:500 11px var(--font);fill:var(--mute);font-variant-numeric:tabular-nums}.fig .lab{font:600 13px var(--round);fill:var(--ink)}.fig .lab2{font:500 10px var(--font);fill:var(--mute)}
 .ov{position:absolute;inset:0;pointer-events:none;z-index:2}
 .ov .tip,#tip{position:absolute;pointer-events:none;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);color:var(--ink);border-radius:14px;padding:8px 12px;font:400 0.8125rem/1.5 var(--font);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 0 0 .5px var(--glass-edge);z-index:4}
 .ov .tip b,#tip b{font-weight:600}.ov .tip .d{color:var(--mute)}.ov .tip i.sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}

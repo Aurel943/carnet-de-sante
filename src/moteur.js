@@ -9,11 +9,13 @@ export const ageOf=()=>{const b=num(S.set.birth);return b>1900?new Date().getFul
 export function vals(k,d,n,off=1){const v=[];for(let i=off;i<off+n;i++){const x=H(addD(d,-i))[k];if(has(x)&&(k==='tp'||num(x)>0))v.push(num(x))}return v}
 export function base(k,d,n=30){const v=vals(k,d,n);return v.length>=3?avg(v):null}
 export function winAvg(k,d,n){const v=vals(k,d,n,0);return avg(v)}
-export const hvm=()=>!S.set.hvmSet?'apple':['sdnn','apple','rmssd'].includes(S.set.hvm)?S.set.hvm:'apple';
+/* VFC des scores : toujours celle de la nuit (au calme, comparable d'un jour à l'autre). La moyenne de la journée d'Apple
+   mélange effort, stress et digestion : elle est montrée pour comparer avec l'app Santé, jamais comptée. */
+export const hvm=()=>S.set.hvm==='rmssd'?'rmssd':'sdnn';
 export const useRm=()=>hvm()==='rmssd'&&!!S.health.rm;
-export const nhrv=d=>{const h=H(d);return hvm()==='apple'?(num(h.hrv)||null):useRm()?(num(h.nrm)||null):(num(h.nhv)||null)};
+export const nhrv=d=>{const h=H(d);return useRm()?(num(h.nrm)||null):(num(h.nhv)||null)};
 export const hvVal=p=>useRm()&&p[2]?p[2]:p[1];
-export const hvLab=()=>hvm()==='apple'?'SDNN journée':useRm()?'RMSSD':'SDNN';
+export const hvLab=()=>useRm()?'RMSSD':'SDNN';
 export function nhrvBase(d){const v=[];for(let i=1;i<=30;i++){const x=nhrv(addD(d,-i));if(x)v.push(x)}return v.length>=7?{m:avg(v),s:sdv(v)}:null}
 export function weights(){const m={};for(const [d,o] of Object.entries(S.health.d))if(num(o.bw)>0)m[d]=num(o.bw);for(const [d,o] of Object.entries(S.days))if(num(o.bw)>0)m[d]=num(o.bw);return m}
 export function wAvg(W,d){const v=[];for(let i=0;i<7;i++){const x=W[addD(d,-i)];if(x)v.push(x)}return avg(v)}
@@ -60,11 +62,10 @@ export function sleepScore_(d){const h=H(d);if(!h.sl)return null;const c=[],nd=n
  if(has(h.wu))c.push(['Continuité',clamp(100-Math.max(0,num(h.wu)-2)*15,0,100),.1,`${h.wu} réveil${h.wu>1?'s':''} dans la nuit${num(h.wu)<=2?' (normal)':''}`]);
  const W=c.reduce((a,x)=>a+x[2],0);return{s:Math.round(c.reduce((a,x)=>a+x[1]*x[2],0)/W),c,nd}}
 export function zb(f,d,n=30,minN=7){const b=[];for(let i=1;i<=n;i++){const x=f(addD(d,-i));if(x!=null&&x>0)b.push(x)}return b.length>=minN?{m:avg(b),s:sdv(b),n:b.length}:{n:b.length}}
-export function calib(d){const a=zb(nhrv,d).n,b=zb(x=>num(H(x).hrv)||null,d).n;return Math.max(a,b)}
+export function calib(d){return zb(nhrv,d).n}
 export function recovery_(d){const h=H(d),c=[];
  const v=nhrv(d),lb=zb(x=>{const y=nhrv(x);return y?Math.log(y):null},d);
  if(v&&lb.m!=null){const z=(Math.log(v)-lb.m)/Math.max(lb.s,0.05);c.push(['VFC nocturne',clamp(65+z*15,0,100),.45,`${r0(v)} ms, normale ${r0(Math.exp(lb.m))} ms (${sg(Math.round(z*10)/10)} écart-type)`])}
- else{const db=zb(x=>{const y=num(H(x).hrv);return y?Math.log(y):null},d);if(h.hrv&&db.m!=null){const z=(Math.log(h.hrv)-db.m)/Math.max(db.s,0.05);c.push(['VFC du jour',clamp(65+z*15,0,100),.4,`${h.hrv} ms, normale ${r0(Math.exp(db.m))} ms`])}}
  const rk=h.nmin?'nmin':'rhr',rv=num(h[rk]),rb=zb(x=>num(H(x)[rk])||null,d);if(rv&&rb.m!=null){const z=(rb.m-rv)/Math.max(rb.s,1.5);c.push([rk==='nmin'?'FC min. nocturne':'FC au repos',clamp(65+z*12,0,100),.2,`${r0(rv)} bpm, normale ${r0(rb.m)} bpm`])}
  const sl=sleepScore(d);if(sl)c.push(['Sommeil',sl.s,.25,`score de sommeil ${sl.s}`]);
  const rrb=base('rr',d);if(h.rr&&rrb){const dv=h.rr-rrb;c.push(['Respiration',clamp(85-Math.abs(dv)*35,0,100),.05,`${fx(h.rr)} /min (${sg(Math.round(dv*10)/10)})`])}
