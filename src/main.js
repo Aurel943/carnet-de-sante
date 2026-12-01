@@ -325,7 +325,7 @@ function renderToday(){const d=S.day,h=H(d),D=S.days[d]||{},it=D.items||[],T=day
  $('#acts').innerHTML=actsHTML(d,T)||`<div class="emptyst"><p>Aucune activité ce jour</p><button type="button" class="btn small" data-act="msopen" data-m="mu">Noter une séance</button></div>`;
  const mo=monitor(d),bad=mo.filter(x=>x.warn);
  $('#monmini').innerHTML=mo.length?`<div class="mm" data-go="recuperation"><div><div class="eyebrow">Moniteur de santé</div><b style="font-size:1.0625rem">${bad.length?`${bad.length} ${bad.length>1?'signaux':'signal'} inhabituel${bad.length>1?'s':''} : ${bad.map(x=>x.l).join(', ')}`:'Tous tes signes vitaux sont dans ta normale'}</b></div><div class="dots" style="margin-left:auto">${mo.map(x=>`<i style="--c:${x.col}" data-tip="${esc(x.l+' : '+monFmt(x,x.v)+'\n'+x.lab)}"></i>`).join('')}</div></div>`:'<div class="eyebrow">Moniteur de santé</div><p class="mute small" style="margin:4px 0 0">Il faut au moins 7 nuits importées pour établir ta normale.</p>';
- $('#upn').innerHTML=upNextHTML();$('#wkask').innerHTML=d===today()&&!S.cur&&todoSess()?todoHTML():wkAskHTML(d);if(S.cur&&!S.cur.edit&&curWatchEnd())setTimeout(()=>{const w=curWatchEnd();if(w)watchFinish(w)},0);
+ $('#upn').innerHTML=upNextHTML();$('#wkask').innerHTML=wkaskSlot(d);if(S.cur&&!S.cur.edit&&curWatchEnd())setTimeout(()=>{const w=curWatchEnd();if(w)watchFinish(w)},0);
  $('#bal').innerHTML=balHTML(d);$('#nightc').innerHTML=S.set.goal==='sommeil'?nightHTML(d):'';$('#wtc').innerHTML=S.set.goal==='poids'?weightHTML(d):'';$('#wkc').innerHTML=$('#ritual .wkr')?'':weekCardHTML(d);$('#sh-bal').hidden=!$('#bal').innerHTML;$('#vitals').innerHTML=vitalsHTML(d);$('#sh-vit').hidden=!$('#vitals').innerHTML;
  $('#chrono').innerHTML=chronoHTML(d);
  renderCheckin()}
@@ -490,7 +490,7 @@ function renderStart(){const seen=new Set(),tpl=[];
  for(const s of done()){if(s.kind==='sport')continue;const k=norm(s.name);if(k&&!seen.has(k)){seen.add(k);tpl.push(s)}if(tpl.length>=8)break}
  const seg=`<div class="seg"><button data-act="smode" data-m="mu" class="${startMode==='mu'?'on':''}">Muscu</button><button data-act="smode" data-m="sp" class="${startMode==='sp'?'on':''}">Autre sport</button></div>`;
  $('#editor').innerHTML=`<div class="panel">${seg}`+(startMode==='mu'?`
- ${wkFor?`<p class="wkfor">Séance de la montre · ${esc(dayWord(wkFor.d).toLowerCase())}${wkFor.st!==''?' à '+hm(+wkFor.st):''} · ${wkFor.min} min</p>`:''}<div class="grid2"><label>Nom de la séance<input id="nn" placeholder="Push, Pull, Jambes…" autocomplete="off"></label>${wkFor?'':dateRow('nd')}</div>
+ ${wkFor?`<p class="wkfor">${wkFor.live?`<span class="beat" aria-hidden="true"></span> Entraînement en cours sur ta montre depuis ${new Date(wkFor.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`:`Séance de la montre · ${esc(dayWord(wkFor.d).toLowerCase())}${wkFor.st!==''?' à '+hm(+wkFor.st):''} · ${wkFor.min} min`}</p>`:''}<div class="grid2"><label>Nom de la séance<input id="nn" placeholder="Push, Pull, Jambes…" autocomplete="off"></label>${wkFor?'':dateRow('nd')}</div>
  <button class="btn pri" data-act="start">Commencer une séance</button>
  ${tpl.length?`<h3>Ou reprendre une séance récente</h3><div class="chips">${tpl.map(s=>`<button class="chip" data-act="tpl" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${dShort(s.date)} · ${(s.ex||[]).length} exos</span></button>`).join('')}</div><p class="mute small">Charges pré-remplies avec la progression suggérée.</p>`:''}`
  :`<form id="spf"><div class="grid3"><label>Sport<select id="spt">${SPORTS.map(x=>`<option>${x}</option>`).join('')}</select></label>${dateRow('spd')}<label>Durée (min)<input id="spm" inputmode="numeric" required></label>
@@ -517,10 +517,10 @@ let live=null;
 const hrMaxOf=()=>{const a=ageOf();return num(S.health.hrmax)||(a?Math.round(208-0.7*a):190)};
 const zoneOf=v=>{const p=v/hrMaxOf();return p<.6?0:p<.7?1:p<.8?2:p<.9?3:4};
 /* écoute ouverte 20 min avant le début : un entraînement lancé sur la montre avant la séance Arden (voir wkOverlap) doit aussi la terminer */
-function liveStart(){if(live||!S.cur)return;const t0=S.cur.t||Date.now();
+function liveStart(){if(live||!S.cur)return;probeStop();const t0=S.cur.t||Date.now();
  live={hr:[],cur:null,last:0,kc:new Map(),t0,stop:null,since:Math.floor(t0/1000),at:Date.now()};live.tick=setInterval(liveTick,1000);
  if(HKN)startLiveHealth(live.since-20*60,onLive).then(st=>{if(live)live.stop=st;else st()}).catch(()=>{})}
-function liveStop(){if(!live)return;clearInterval(live.tick);if(live.stop)live.stop();live=null}
+function liveStop(){if(!live)return;if(!S.cur&&HKN){S.set.wkLiveNo=Math.floor(Date.now()/1000);put.set()}clearInterval(live.tick);if(live.stop)live.stop();live=null}
 function onLive(m){if(!live)return;for(const x of m.samples||[]){
   if(m.k==='hr'){if(x.t<live.since-60)continue;live.hr.push([x.t,x.v]);if(x.t>=live.last){live.last=x.t;live.cur=Math.round(x.v)}}
   else if(m.k==='kcal'&&x.t>=live.since)live.kc.set(x.t+':'+x.e,num(x.v))
@@ -537,7 +537,8 @@ function curWatchEnd(){const c=S.cur;if(!c||c.edit||c.demo)return null;
   if(wkOverlap(c,t,e))return{t,e,ty:w.ty}}return null}
 function watchFinish(w){const c=S.cur;if(!c)return;c.t=Math.round(w.t*1000);c.dur=Math.max(1,Math.round((w.e-w.t)/60));c.date=iso(new Date(c.t));
  const hm2=new Date(w.e*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
- finish({watch:true,msg:`Ta montre a terminé l'entraînement à ${hm2} : séance enregistrée (${c.dur} min).`})}
+ finish({watch:true,msg:`Ta montre a terminé l'entraînement à ${hm2} : séance enregistrée (${c.dur} min).`});
+ if(HKN&&S.health.src==='hk'&&!S.set.demo)setTimeout(()=>hkSync({quiet:true}),1500)}
 /* une séance enregistrée sans exercice (terminée par la montre) : la proposer à compléter */
 function todoSess(){return done().find(s=>s.kind!=='sport'&&!(s.ex||[]).length&&s.date>=addD(today(),-2)&&!s.tdis)||null}
 function todoHTML(){const s=todoSess();if(!s)return'';const when=s.date===today()?'':s.date===addD(today(),-1)?'hier ':dLong(s.date)+' ';
@@ -546,8 +547,31 @@ function todoHTML(){const s=todoSess();if(!s)return'';const when=s.date===today(
 /* la montre enregistre la séance : c'est elle qui la terminera ; Arden n'affiche plus son propre « Terminer ».
    Une seule mesure ne suffit pas : hors entraînement, la montre prend aussi le pouls de temps en temps.
    Pendant un entraînement, elle le mesure en continu : au moins 4 mesures distinctes sur les 3 dernières minutes. */
-const watching=()=>{if(!(S.cur&&!S.cur.edit&&live&&live.last))return false;const now=Date.now()/1000;if(now-live.last>=120)return false;
- return new Set(live.hr.filter(([t])=>t>=now-180).map(([t,v])=>t+':'+v)).size>=4};
+const hrDense=(hr,last,now)=>!!last&&now-last<120&&new Set(hr.filter(([t])=>t>=now-180).map(([t,v])=>t+':'+v)).size>=4;
+const watching=()=>!!(S.cur&&!S.cur.edit&&live&&hrDense(live.hr,live.last,Date.now()/1000));
+/* ---------- un entraînement lancé sur la montre, sans Arden ----------
+   Apple Santé n'enregistre l'entraînement qu'à la fin : pendant, seul le pouls arrive sur l'iPhone. Quand il arrive en
+   continu (comme pendant un entraînement), Arden propose de noter la séance, qui part de l'heure où le pouls continu a
+   commencé ; à la fin, la montre fait foi (heures de début et de fin, voir watchFinish). Ce n'est qu'une supposition :
+   Arden demande, il ne lance rien tout seul. */
+let probe=null;
+/* début du pouls continu : on remonte tant que deux mesures sont à moins de 2 min 30 l'une de l'autre */
+const hrRunStart=hr=>{const ts=[...new Set(hr.map(x=>x[0]))].sort((a,b)=>a-b);let t0=ts[ts.length-1];for(let i=ts.length-2;i>=0&&t0-ts[i]<=150;i--)t0=ts[i];return t0};
+function probeStart(){if(probe||!HKN||S.cur||!trackMu()||document.visibilityState!=='visible')return;const p=probe={hr:[],last:0,run:null,stop:null};
+ p.iv=setInterval(probeCheck,15000);
+ startLiveHealth(Math.floor(Date.now()/1000)-3*3600,m=>{if(probe!==p||m.k!=='hr')return;for(const x of m.samples||[]){p.hr.push([x.t,x.v]);if(x.t>p.last)p.last=x.t}probeCheck()})
+  .then(st=>{if(probe===p)p.stop=st;else st()}).catch(()=>{})}
+function probeStop(){const p=probe;if(!p)return;probe=null;clearInterval(p.iv);if(p.stop)p.stop();if(p.run)probePaint()}
+function probeCheck(){const p=probe;if(!p)return;const now=Date.now()/1000;p.hr=p.hr.filter(([t])=>t>=now-3*3600);let run=null;
+ if(hrDense(p.hr,p.last,now)){const t0=hrRunStart(p.hr);if(!(num(S.set.wkLiveNo)&&t0<=num(S.set.wkLiveNo)))run={t0}}
+ const was=p.run;p.run=run;if(!!was!==!!run||(was&&run&&Math.abs(was.t0-run.t0)>60))probePaint()}
+function probeHTML(){if(!probe||!probe.run||S.cur)return'';const h=new Date(probe.run.t0*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ return `<div class="panel wkask"><span class="eyebrow">En cours sur ta montre</span><b class="rt">Entraînement depuis ${h}</b><p>Ta montre semble enregistrer un entraînement. Note ta séance : quand tu l'arrêteras sur ta montre, Arden la terminera avec ses heures.</p><div class="row"><button type="button" class="btn pri small" data-act="wklive">Noter la séance</button><button type="button" class="btn small" data-act="wkliveno">Pas maintenant</button></div></div>`}
+const wkaskSlot=d=>(d===today()&&probeHTML())||(d===today()&&!S.cur&&todoSess()?todoHTML():wkAskHTML(d));
+function probePaint(){const e=$('#wkask');if(e)e.innerHTML=wkaskSlot(S.day);if(msKind==='seance'&&!S.cur)renderStart()}
+/* ce qui écoute Apple Santé : la séance en cours (même feuille fermée, pour voir la montre terminer), sinon la détection */
+function liveEnsure(){if(document.visibilityState!=='visible')return;
+ if(S.cur&&!S.cur.edit){if(HKN||msKind==='seance'){liveStart();liveTick()}}else if(HKN)probeStart()}
 function watchUI(){const w=watching(),e=$('#editor');if(!e||e.classList.contains('watching')===w)return;e.classList.toggle('watching',w);if(msKind==='seance')msBar()}
 const setTxt2=(id,t)=>{const e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t};
 function liveTick(){const c=S.cur;if(!c){liveStop();return}watchUI();if(!$('#live'))return;const s=Math.max(0,Math.floor((Date.now()-(c.t||Date.now()))/1000));
@@ -567,6 +591,7 @@ function saveCur(){if(!S.cur)return;const o=clone(S.cur);upsert(o);put.sess(o);c
 function startSession(tid){const name=($('#nn')?.value||'').trim(),date=$('#nd')?.value||today();let ex=[{n:'',sets:[{w:'',r:''}]}],nm=name;
  if(tid){const t=S.sessions.find(s=>s.id===tid);if(t){nm=name||t.name;ex=(t.ex||[]).map(e=>({n:e.n,sets:prefill(e.n,null)}))}}
  S.cur={id:nid(),name:nm||'Séance',date,ex,open:true,t:Date.now()};
+ if(wkFor&&wkFor.live){S.cur.t=wkFor.t;S.cur.date=wkFor.d;wkFor=null}
  if(wkFor){const w=wkFor;wkFor=null;S.cur.date=w.d;if(w.st!==''){const t=new Date(w.d+'T00:00');t.setMinutes(+w.st);S.cur.t=t.getTime()}S.cur.dur=w.min}
  saveCur();renderEditor();if(!tid)$('.exn')?.focus()}
 async function finish(opt={}){const c=S.cur;if(!c)return;clearTimeout(sv);const watchOn=!opt.watch&&!c.edit&&!!(live&&live.last&&Date.now()/1000-live.last<180);
@@ -818,7 +843,7 @@ const views=['aujourdhui','sommeil','recuperation','effort','nutrition','tendanc
 const cur=()=>{const h=location.hash.slice(1);return views.includes(h)?h:'aujourdhui'};
 function markMore(){if(!matchMedia('(max-width:800px)').matches)return;requestAnimationFrame(()=>$$('.view:not([hidden]) :is(.panel>p.mute.small,.mkr p):not(.open)').forEach(p=>p.classList.toggle('more',p.scrollHeight>p.clientHeight+2)))}
 function renderView(v){applyTrack();const sec=$('#v-'+v);if(sec){sec.classList.toggle('nohd',!hKeys().length);sec.classList.toggle('nosess',!done().length)}if(v==='tendances')$('#tnote').innerHTML=hKeys().length?'':emptyHTML('tendances');setTimeout(markMore,0);setTimeout(syncNav,0);renderDayNav();applyDeep();$('#demobar').hidden=!S.set.demo;try{({aujourdhui:renderToday,sommeil:renderSleep,recuperation:renderRec,effort:renderEffort,nutrition:renderNutri,tendances:renderTrends,plus:renderPlus})[v]()}catch(e){console.error(e)}}
-function renderSoft(){updateDatalist();
+function renderSoft(){updateDatalist();liveEnsure();
  if(!S.cur&&!$('#editor').contains(document.activeElement))renderStart();
  if(S.cur)S.cur.ex.forEach((e,i)=>updateHint(i));
  const v=cur();if(v==='aujourdhui'&&$('#checkin').contains(document.activeElement))return;if(v==='effort'&&$('#editor').contains(document.activeElement))return;renderView(v)}
@@ -873,7 +898,9 @@ document.addEventListener('click',ev=>{unlockAudio();
  case'qa':return quick(b.dataset.q);
  case'tdis':{const s=S.sessions.find(x=>x.id===b.dataset.id);if(s){s.tdis=1;put.sess(s)}return renderSoft()}
  case'wknote':{buzz();wkFor={d:b.dataset.d,st:b.dataset.st,min:num(b.dataset.min)};startMode='mu';renderStart();return openSheet('seance')}
- case'wkskip':{buzz();S.set.wkSkip={...(S.set.wkSkip||{}),[b.dataset.d+'@'+b.dataset.st]:1};put.set();renderView(cur());return toast('D\'accord, elle reste telle que la montre l\'a enregistrée.')}
+ case'wklive':{if(!probe||!probe.run)return;buzz();const t=Math.round(probe.run.t0*1000);wkFor={live:true,t,d:iso(new Date(t))};startMode='mu';renderStart();return openSheet('seance')}
+   case'wkliveno':{buzz();S.set.wkLiveNo=Math.floor(Date.now()/1000);put.set();probeCheck();return toast('D\'accord. Arden te proposera de noter la séance une fois l\'entraînement terminé.')}
+   case'wkskip':{buzz();S.set.wkSkip={...(S.set.wkSkip||{}),[b.dataset.d+'@'+b.dataset.st]:1};put.set();renderView(cur());return toast('D\'accord, elle reste telle que la montre l\'a enregistrée.')}
  case'rpe':{const w=b.closest('.rpe'),inp=$('#'+w.dataset.for),v=+b.dataset.v,nv=num(inp.value)===v?'':v;buzz();
   w.outerHTML=rpeHTML(w.dataset.for,nv);$('#'+w.dataset.for).dispatchEvent(new Event('input',{bubbles:true}));return}
  case'gopoids':{location.hash='tendances';setTimeout(()=>{const p=$('#fw')?.closest('.panel');if(p)scrollTo({top:p.getBoundingClientRect().top+scrollY-90,behavior:calm()?'auto':'smooth'})},450);return}
@@ -1145,7 +1172,7 @@ function msBar(){const t=$('#mstitle'),l=$('#msl'),r=$('#msr');
  else if(msKind==='metric'){t.textContent=(MET[metK]||{}).t||'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  l.style.visibility=l.textContent?'':'hidden'}
 function openSheet(k){msKind=k;if(k==='seance'&&S.cur&&!S.cur.edit)setTimeout(()=>{liveStart();liveTick()},0);document.documentElement.style.setProperty('--sy',scrollY+'px');const m=$('#msheet');$$('#msheet .ms-body').forEach(b=>b.hidden=b.dataset.k!==k);msBar();m.hidden=false;document.documentElement.classList.add('ms-open');m.querySelector('.ms-body:not([hidden])').scrollTop=0}
-function closeSheet(){wkFor=null;liveStop();if(!msKind)return;
+function closeSheet(){wkFor=null;if(!(HKN&&S.cur&&!S.cur.edit))liveStop();if(!msKind)return;
  /* une séance terminée rouverte pour la compléter : fermer enregistre les modifications */
  if(msKind==='seance'&&S.cur&&S.cur.edit){finish({msg:'Séance mise à jour.'});return}
  msKind='';pick=null;const a=document.activeElement;if(a&&$('#msheet').contains(a))a.blur();$('#msheet').hidden=true;document.documentElement.classList.remove('ms-open');setTimeout(renderSoft,0)}
@@ -1270,7 +1297,7 @@ function renderSessCard(){const c=S.cur,el=$('#sesscard');if(!el)return;
  const row=(m,col,ic,t,s2)=>`<button type="button" class="hr" data-act="msopen" data-m="${m}" style="--c:${col}"><i><svg viewBox="0 0 24 24">${ic}</svg></i><span><b>${t}</b><small>${s2}</small></span><em>›</em></button>`;
  if(c){const n=c.ex.filter(e=>norm(e.n)).length,h0=new Date(c.t||Date.now()).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   el.innerHTML=`<div class="panel sessnow"><button type="button" class="hr" data-act="msopen" style="--c:var(--trn)"><i><svg viewBox="0 0 24 24">${IC.lift}</svg></i><span><b>${c.edit?'Séance à compléter':`<span class="beat" aria-hidden="true"></span>Séance en cours · <span data-since="${c.t||Date.now()}">${sinceTxt(c.t)}</span>`}</b><small>${esc(c.name||'Séance')} · ${n} exercice${n>1?'s':''} · ${c.edit?dShort(c.date)+' à '+h0:'commencée à '+h0}</small></span><em class="go">Ouvrir</em></button></div>`;return}
- {const rm=row('mu','var(--trn)',IC.lift,'Séance de muscu','Séries, charges et progression suggérée'),rs=row('sp','var(--eff)',IC.bolt,trackMu()?'Autre sport':'Sport','Course, vélo, natation, yoga…');el.innerHTML=`${!S.cur&&todoSess()?todoHTML():wkAskHTML(S.day)}<div class="panel sessnew"><h2>Noter une séance</h2>${trackMu()?rm+rs:rs+rm}</div>`}}
+ {const rm=row('mu','var(--trn)',IC.lift,'Séance de muscu','Séries, charges et progression suggérée'),rs=row('sp','var(--eff)',IC.bolt,trackMu()?'Autre sport':'Sport','Course, vélo, natation, yoga…');el.innerHTML=`${probeHTML()||(!S.cur&&todoSess()?todoHTML():wkAskHTML(S.day))}<div class="panel sessnew"><h2>Noter une séance</h2>${trackMu()?rm+rs:rs+rm}</div>`}}
 
 /* ---------- pages de détail des tuiles (comme dans Santé) ---------- */
 let metK='',metP=30;
@@ -1459,6 +1486,7 @@ function resetAll(){mode='wiped';try{localStorage.removeItem(LS)}catch(e){}histo
 async function init(){
  if(new URLSearchParams(location.search).has('ios')){const m=await import('./healthkit-mock.js');useHealthProvider(m.healthKitMock);window.__hkMock=m.healthKitMock}
  HKN=hasHealthKit();if(HKN)setupHK();
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')liveEnsure();else{liveStop();probeStop()}});
  route();renderEditor();status('load');
  mode='local';lsLoad();bump();pend.splice(0).forEach(f=>f());status('local');resumeOnce();renderSoft();
  /* ?demo charge la démo, ?demo=seance la démo avec une séance en cours (site, simulateur) ; le paramètre est retiré de l'adresse */

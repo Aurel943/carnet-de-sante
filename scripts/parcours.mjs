@@ -706,6 +706,7 @@ try {
       await page.goto(url + '?ios=1&demo=seance');
       await page.waitForFunction(() => document.querySelector('#plan li'), null, { timeout: 30000 });
       await settle(page);
+      await page.evaluate(() => window.__hkMock._startWorkout(0)); // la montre lance son entraînement
       await page.click('#heroact .btn.pri');
       await page.waitForSelector('#live');
       await page.waitForFunction(() => /^\d+$/.test(document.querySelector('#lvHr')?.textContent || ''), null, { timeout: 8000 })
@@ -754,6 +755,33 @@ try {
       await page.waitForSelector('#msheet', { state: 'hidden' });
       expect(/mise à jour/.test(await text(page, '#toast')), 'fermer doit enregistrer les modifications');
       expect(!(await visible(page, '#wkask [data-act="edit"]')), 'la séance complétée ne doit plus être proposée');
+    });
+
+    await step('entraînement lancé sur la montre sans Arden : proposé, puis terminé avec les heures de la montre', async () => {
+      // l'horloge des tests est figée : on avance de 20 min, puis la montre a commencé il y a 12 min
+      const t = await page.evaluate(() => Date.now());
+      await page.clock.setFixedTime(t + 20 * 60e3);
+      const [h0, h1] = await page.evaluate((x) => [x + 8 * 60e3, x + 20 * 60e3].map((v) => new Date(v).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })), t);
+      expect(!(await visible(page, '#wkask [data-act="wklive"]')), 'rien à proposer sans entraînement sur la montre');
+      await page.evaluate(() => window.__hkMock._startWorkout(12));
+      await page.waitForSelector('#wkask [data-act="wklive"]', { timeout: 20000 })
+        .catch(() => { throw new Error('la carte « En cours sur ta montre » doit apparaître'); });
+      expect((await text(page, '#wkask')).includes('depuis ' + h0), 'heure de début attendue (' + h0 + ') : ' + await text(page, '#wkask'));
+      await page.click('#wkask [data-act="wklive"]');
+      await page.waitForSelector('#msheet:not([hidden])');
+      expect((await text(page, '.wkfor')).includes('en cours sur ta montre depuis ' + h0), 'la feuille doit rappeler l\'entraînement de la montre');
+      await page.fill('#nn', 'Dos'); await page.click('[data-act="start"]');
+      await page.waitForSelector('#live');
+      await page.waitForFunction(() => document.getElementById('lvT')?.textContent === '12:00', null, { timeout: 4000 })
+        .catch(async () => { throw new Error('le chrono doit partir du début de la montre : ' + await text(page, '#lvT')); });
+      await page.click('#msl'); // feuille fermée : Arden écoute toujours la montre
+      await page.waitForSelector('#msheet', { state: 'hidden' });
+      await page.evaluate(() => window.__hkMock._endWorkout());
+      await page.waitForFunction(() => /montre a terminé/.test(document.querySelector('#toast')?.textContent || ''), null, { timeout: 4000 })
+        .catch(() => { throw new Error('la séance doit se terminer quand la montre termine, même feuille fermée'); });
+      expect(new RegExp('à ' + h1 + '.*\\(12 min\\)').test(await text(page, '#toast')), 'heures de la montre attendues : ' + await text(page, '#toast'));
+      expect(!/Séance en cours/.test(await text(page, '#heroact')), 'la séance est toujours en cours');
+      expect(!(await visible(page, '#wkask [data-act="wklive"]')), 'la carte ne doit plus être proposée');
     });
     await ctx.close();
   }

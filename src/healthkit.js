@@ -42,11 +42,14 @@ export function* exportLines(r){
  * Apple Santé prévient dès qu'une mesure arrive sur l'iPhone (requête ouverte du module natif) ;
  * `onSample({ k: 'hr' | 'kcal', samples: [{ t, e, v }] })` est appelé à chaque arrivée.
  * Avec un module natif d'avant cette fonction, relecture toutes les 15 s en secours.
+ * Une seule écoute à la fois : en démarrer une remplace la précédente (séance en cours, ou détection d'un entraînement).
  * Renvoie une fonction qui arrête tout.
  */
-export async function startLiveHealth(since,onSample){const a=api();let h=null;
+let liveGen=0;
+export async function startLiveHealth(since,onSample){const a=api(),gen=++liveGen;let h=null;
  try{h=await a.addListener('live',onSample);await a.startLive({since});
-  return()=>{Promise.resolve().then(()=>a.stopLive()).catch(()=>{/* déjà arrêté */});Promise.resolve().then(()=>h.remove()).catch(()=>{/* déjà retiré */})}}
+  // une seule écoute à la fois côté natif (startLive remplace la précédente) : un ancien arrêt ne coupe pas la nouvelle
+  return()=>{Promise.resolve().then(()=>{if(gen===liveGen)return a.stopLive()}).catch(()=>{/* déjà arrêté */});Promise.resolve().then(()=>h.remove()).catch(()=>{/* déjà retiré */})}}
  catch(e){if(h)Promise.resolve().then(()=>h.remove()).catch(()=>{});
   let stopped=false,from=since;const poll=async()=>{if(stopped)return;try{const now=Math.floor(Date.now()/1000),r=await a.query({start:from,end:now});
    const h=r.hr||{s:[],v:[]};if(h.s.length)onSample({k:'hr',samples:h.s.map((t,i)=>({t,e:t+60,v:h.v[i]}))});

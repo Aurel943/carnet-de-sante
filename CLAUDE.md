@@ -58,6 +58,11 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
 - Code : `src/etat.js` (état, données, caches), `src/moteur.js` (scores et analyses, calculs seuls, jamais de DOM),
   `src/graphiques.js` (SVG), `src/glossaire.js`, `src/haptique.js` ; le reste (vues, événements) dans `src/main.js`.
   Un nouveau calcul va dans `moteur.js` ; une variable modifiée par plusieurs modules ne peut pas être un `let` exporté.
+- Montre (appli iOS) : Arden ne lance ni n'arrête jamais l'entraînement de la montre (lecture seule d'Apple Santé, qui
+  n'enregistre l'entraînement qu'à la fin). La montre fait foi : sa fin termine la séance Arden avec ses heures (`watchFinish`,
+  puis relecture d'Apple Santé). Pendant une séance, l'écoute en direct reste ouverte même feuille fermée et repart au
+  retour dans l'appli (`liveEnsure`). Sans séance, une FC continue (`hrDense` : 4 mesures en 3 min) fait proposer « En cours
+  sur ta montre » (`probe…`), qui démarre la séance à l'heure du début du pouls continu ; Arden demande, ne lance rien seul.
 - Module natif `ios/App/App/HealthSyncPlugin.swift` : `query` (lecture par période) et `startLive` / `stopLive` (FC et
   calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle). Toute méthode native
   ajoutée doit aussi exister dans `src/healthkit-mock.js` (simulateur, tests `?ios=1`) ; le Swift n'est pas compilable

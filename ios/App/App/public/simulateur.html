@@ -63,6 +63,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:#f4f1eb}
  <div class="grp"><span>Données</span>
   <button class="btn" id="demo">Charger les données de démo</button>
   <button class="btn" id="demolive">Démo avec une séance en cours</button>
+  <button class="btn" id="wkgo">Montre : lancer un entraînement (il y a 12 min)</button>
   <button class="btn" id="wkend">Montre : terminer l'entraînement</button>
   <button class="btn" id="brief">Voir le briefing du matin</button>
   <button class="btn" id="share">Image de la semaine</button>
@@ -169,8 +170,10 @@ const demo = (live) => {
   if (api.hasRealData() && !confirm('Remplacer les données de ce navigateur par les données de démo ?')) return;
   api.loadDemo({ live });
 };
-$('#demolive').addEventListener('click', () => demo(true));
-$('#wkend').addEventListener('click', () => { const m = frame.contentWindow.__hkMock; if (!m) return alert('Coche d\'abord « Appli iOS (Apple Santé simulé) ».'); m._endWorkout(); });
+$('#demolive').addEventListener('click', () => { demo(true); const m = frame.contentWindow.__hkMock; if (m) m._startWorkout(26); });
+const hk = () => frame.contentWindow.__hkMock || (alert('Coche d\'abord « Appli iOS (Apple Santé simulé) ».'), null);
+$('#wkgo').addEventListener('click', () => { const m = hk(); if (m) m._startWorkout(12); });
+$('#wkend').addEventListener('click', () => { const m = hk(); if (m) m._endWorkout(); });
 $('#demo').addEventListener('click', () => {
   demo(false);
 });
