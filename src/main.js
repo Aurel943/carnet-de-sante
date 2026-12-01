@@ -107,7 +107,6 @@ const hvm=()=>!S.set.hvmSet?'apple':['sdnn','apple','rmssd'].includes(S.set.hvm)
 function nhrvBase(d){const v=[];for(let i=1;i<=30;i++){const x=nhrv(addD(d,-i));if(x)v.push(x)}return v.length>=7?{m:avg(v),s:sdv(v)}:null}
 function weights(){const m={};for(const [d,o] of Object.entries(S.health.d))if(num(o.bw)>0)m[d]=num(o.bw);for(const [d,o] of Object.entries(S.days))if(num(o.bw)>0)m[d]=num(o.bw);return m}
 function wAvg(W,d){const v=[];for(let i=0;i<7;i++){const x=W[addD(d,-i)];if(x)v.push(x)}return avg(v)}
-function series(k,d0,d1,f=v=>v,n=7,raw){const out=[];for(let d=d0;d<=d1;d=addD(d,1)){const x=H(d)[k];if(!has(x)||(!raw&&!(num(x)>0)))continue;const v=[];for(let i=0;i<n;i++){const y=H(addD(d,-i))[k];if(has(y)&&(raw||num(y)>0))v.push(num(y))}const a=avg(v);if(a!=null)out.push({x:d,y:Math.round(f(a,d)*100)/100})}return out}
 const isStr=w=>/StrengthTraining|CoreTraining/.test(w.ty);
 /* Une séance notée dans Arden et l'entraînement que la montre a enregistré pendant ce temps sont le même effort :
    on les rapproche pour que la séance soit complétée par la montre (durée, FC, calories, zones) et que l'effort
@@ -141,7 +140,7 @@ function loadOf_(d){const h=H(d),m=dayTrain(d).manual;return has(h.tr)?Math.max(
 function effortOf_(d){const h=H(d),t=dayTrain(d);if(!has(h.tr)&&!t.manual&&!t.mu.length&&!t.sp.length)return null;return Math.round(100*(1-Math.exp(-loadOf(d)/110)))}
 function loadSum(d,n){let s=0;for(let i=0;i<n;i++)s+=loadOf(addD(d,-i));return s}
 function acwr(d){const a=loadSum(d,7),c=loadSum(d,28)/4;let n=0;for(let i=0;i<28;i++){const k=addD(d,-i);if(has(H(k).tr)||dayTrain(k).manual)n++}return{a,c,r:c>0&&n>=21?a/c:null,n}}
-function needOf_(d){const T=num(S.set.sleep);let debt=0,n=0;for(let i=1;i<=7;i++){const x=num(H(addD(d,-i)).sl);if(x){debt+=Math.max(0,T-x);n++}}const e=effortOf(addD(d,-1))||0;return{T,debt:Math.round(Math.min(60,debt*0.2)),eff:Math.round(e/100*30),need:Math.round(T+Math.min(60,debt*0.2)+e/100*30)}}
+function needOf_(d){const T=num(S.set.sleep);let debt=0;for(let i=1;i<=7;i++){const x=num(H(addD(d,-i)).sl);if(x)debt+=Math.max(0,T-x)}const e=effortOf(addD(d,-1))||0;return{T,debt:Math.round(Math.min(60,debt*0.2)),eff:Math.round(e/100*30),need:Math.round(T+Math.min(60,debt*0.2)+e/100*30)}}
 function sleepScore_(d){const h=H(d);if(!h.sl)return null;const c=[],nd=needOf(d);
  c.push(['Durée',clamp(h.sl/nd.need*100,0,100),.4,`${fmtSl(h.sl)} pour un besoin de ${fmtSl(nd.need)}`]);
  const win=has(h.sw)&&has(h.sb)?((h.sw-h.sb+1440)%1440):null,eff=num(h.ef)||(win?h.sl/win:null);
@@ -218,7 +217,6 @@ function nutriCalc(){const W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAv
 function zones28(){const Z=[0,0,0,0,0];for(let i=0;i<28;i++)for(const w of H(addD(today(),-i)).wk||[])(w.z||[]).forEach((m,j)=>Z[j]+=m);return Z}
 function monotony(d){const L=[];for(let i=0;i<7;i++)L.push(loadOf(addD(d,-i)));const m=avg(L);if(m<5)return null;const s=Math.max(sdv(L),m*0.1);return{mono:m/s,strain:L.reduce((a,b)=>a+b,0)*m/s}}
 function dailyPts(f,from,to){const o=[];for(let k=from;k<=to;k=addD(k,1)){const v=f(k);if(v!=null&&isFinite(v))o.push({x:k,y:Math.round(v*100)/100})}return o}
-function roll7(p){return p.map(q=>{const w=p.filter(z=>z.x<=q.x&&z.x>addD(q.x,-7));return{x:q.x,y:Math.round(avg(w.map(z=>z.y))*100)/100}})}
 /* ---------- graphiques ---------- */
 const ro=new ResizeObserver(es=>es.forEach(e=>drawFig(e.target)));
 function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f)}
@@ -236,7 +234,7 @@ function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return drawDay(f
  const xl=[[x0,'start'],[x1,'end']];if(!nar)xl.push([(x0+x1)/2,'middle']);
  for(const [v,a] of xl)g+=`<text x="${Xf(v)}" y="${H2-4}" text-anchor="${a}">${dShort(iso(new Date(v)))}</text>`;
  if(has(c.hline))g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(+c.hline)}" y2="${Y(+c.hline)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".45"/>`;
- const tfa=c.tf||(v=>fm(v)+(c.unit?' '+c.unit:'')),avgs=[];
+ const avgs=[];
  const smooth=P=>{if(P.length<2)return'';let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d};
  for(const {se,b} of bands){avgs.push([se,avg(se.pts.map(p=>p.y)),b]);const up=b.map(q=>[Xf(Date.parse(q.x)),Y(q.hi)]),dn=b.map(q=>[Xf(Date.parse(q.x)),Y(q.lo)]).reverse(),mid=b.map(q=>[Xf(Date.parse(q.x)),Y(q.m)]);
   g+=`<path d="${smooth(up)} L${dn[0][0].toFixed(1)} ${dn[0][1].toFixed(1)} ${smooth(dn).replace(/^M[^C]*/,'')} Z" fill="${se.col}" opacity=".14"/><path d="${smooth(mid)}" fill="none" stroke="${se.col}" stroke-width="${nar?7:10}" stroke-linecap="round" opacity=".16"/><path d="${smooth(mid)}" fill="none" stroke="${se.col}" stroke-width="1.5" opacity=".45"/>`}
@@ -766,12 +764,13 @@ function renderEditor(){const c=S.cur;if(!c)return renderStart();
 let live=null;
 const hrMaxOf=()=>{const a=ageOf();return num(S.health.hrmax)||(a?Math.round(208-0.7*a):190)};
 const zoneOf=v=>{const p=v/hrMaxOf();return p<.6?0:p<.7?1:p<.8?2:p<.9?3:4};
+/* écoute ouverte 20 min avant le début : un entraînement lancé sur la montre avant la séance Arden (voir wkOverlap) doit aussi la terminer */
 function liveStart(){if(live||!S.cur)return;const t0=S.cur.t||Date.now();
  live={hr:[],cur:null,last:0,kc:new Map(),t0,stop:null,since:Math.floor(t0/1000),at:Date.now()};live.tick=setInterval(liveTick,1000);
- if(HKN)startLiveHealth(live.since-60,onLive).then(st=>{if(live)live.stop=st;else st()}).catch(()=>{})}
+ if(HKN)startLiveHealth(live.since-20*60,onLive).then(st=>{if(live)live.stop=st;else st()}).catch(()=>{})}
 function liveStop(){if(!live)return;clearInterval(live.tick);if(live.stop)live.stop();live=null}
 function onLive(m){if(!live)return;for(const x of m.samples||[]){
-  if(m.k==='hr'){live.hr.push([x.t,x.v]);if(x.t>=live.last){live.last=x.t;live.cur=Math.round(x.v)}}
+  if(m.k==='hr'){if(x.t<live.since-60)continue;live.hr.push([x.t,x.v]);if(x.t>=live.last){live.last=x.t;live.cur=Math.round(x.v)}}
   else if(m.k==='kcal'&&x.t>=live.since)live.kc.set(x.t+':'+x.e,num(x.v))
   else if(m.k==='wk')watchEnded(x)}
  liveTick()}
