@@ -10,7 +10,7 @@ import {demoHealthXML,demoManual,DEMO_PROFILE} from './demo.js';
 import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth} from './healthkit.js';
 import {Capacitor} from '@capacitor/core';
 import {kcalOf,sum,dayIt,S,J,getDay,hLast,hKeys,X,H,done,trackProt,trackMu,GOALS,bump,upsert,LS,pend} from './etat.js';
-import {dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W,sessWin,hrrLab,hrrVig,hrrHist,foodHints,FH_WHY} from './moteur.js';
+import {birthISO,dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W,sessWin,hrrLab,hrrVig,hrrHist,foodHints,FH_WHY} from './moteur.js';
 import {GLSEL,GLOSS} from './glossaire.js';
 import {buzz} from './haptique.js';
 import {ICO,ico,icoCol,pill,stIco,icFor,sportIc,tagIc} from './icones.js';
@@ -921,9 +921,15 @@ function renderMed(){const t=today(),L=S.med.slice().sort((a,b)=>b.date.localeCo
  $('#medup').innerHTML=up.length?up.map(m=>li(m,1)).join(''):'<li class="mute empty" style="display:block">Rien de prévu.</li>';
  $('#medflt').innerHTML=types.map(x=>`<button data-act="medflt" data-t="${x}" class="${medFlt===x?'on':''}">${x}</button>`).join('');
  const hs=L.filter(m=>m.date<t&&(medFlt==='Tout'||m.type===medFlt));$('#medhist').innerHTML=hs.length?hs.map(m=>li(m)).join(''):'<li class="mute empty" style="display:block">Aucune entrée.</li>'}
-const SK={'s-birth':'birth','s-height':'height','s-prot':'prot','s-kcal':'kcal','s-steps':'steps','s-sleep':'sleep','s-exmin':'exmin','s-water':'water','s-goalw':'goalw','s-rest':'rest','s-rmin':'rmin','s-rmax':'rmax','s-inc':'inc'};
+const SK={'s-height':'height','s-prot':'prot','s-kcal':'kcal','s-steps':'steps','s-exmin':'exmin','s-water':'water','s-goalw':'goalw','s-rest':'rest','s-rmin':'rmin','s-rmax':'rmax','s-inc':'inc'};
+/* choix du sommeil de base : 5 h à 10 h par quarts d'heure */
+function sleepOpts(e,v){const L=[];for(let m=300;m<=600;m+=15)L.push(m);if(!L.includes(v))L.push(v),L.sort((x,y)=>x-y);if(e.options.length!==L.length||![...e.options].every((o,i)=>+o.value===L[i]))e.innerHTML=L.map(m=>`<option value="${m}">${m%60?fmtSl(m):m/60+' h'}</option>`).join('')}
 function renderSettings(){const a=document.activeElement;
- for(const id in SK){const e=$('#'+id);if(a!==e){const raw=S.set[SK[id]];if(!has(raw)){e.value='';continue}const v=SK[id]==='sleep'?num(raw)/60:num(raw);e.value=id==='s-birth'?String(v):f2(v)}}
+ for(const id in SK){const e=$('#'+id);if(a!==e){const raw=S.set[SK[id]];e.value=has(raw)?f2(num(raw)):''}}
+ /* date de naissance complète (une ancienne année seule laisse le champ vide, avec une invite à la compléter) */
+ {const e=$('#s-birth');if(a!==e)e.value=birthISO()||'';e.max=addD(today(),-3650);$('#s-birthf').hidden=!(num(S.set.birth)>1900&&!birthISO())}
+ /* sommeil de base : en heures et minutes, par quarts d'heure (une valeur hors de la liste y est ajoutée) */
+ {const e=$('#s-sleep'),v=Math.round(num(S.set.sleep)||450);sleepOpts(e,v);e.value=String(v)}
  $('#s-auto').checked=S.set.auto!==false;$('#s-goal').value=S.set.goal||'';$('#s-tmu').checked=trackMu();$('#s-tprot').checked=trackProt();applyTrack();$('#s-hvm').value=hvm();$('#s-sex').value=S.set.sex||'';
  const lst=(arr,act)=>arr.length?arr.map((t,k)=>`<span class="schip">${esc(t)}<button type="button" data-act="${act}" data-k="${k}" aria-label="Retirer ${esc(t)}">×</button></span>`).join(''):'<span class="mute small">Aucun pour l\'instant.</span>';
  $('#suplist').innerHTML=lst(S.set.sups,'delSup');$('#taglist').innerHTML=lst(S.set.tags,'delTag');
@@ -1135,7 +1141,9 @@ $('#s-tmu').addEventListener('change',ev=>{S.set.trackMu=ev.target.checked;put.s
 $('#s-tprot').addEventListener('change',ev=>{S.set.trackProt=ev.target.checked;put.set();renderSettings()});
 $('#s-sex').addEventListener('change',ev=>{S.set.sex=ev.target.value;put.set()});
 $('#s-hvm').addEventListener('change',ev=>{S.set.hvm=ev.target.value;put.set();toast(ev.target.value==='rmssd'?'VFC : RMSSD pendant le sommeil':'VFC : SDNN pendant le sommeil')});
-for(const id in SK)$('#'+id).addEventListener('change',ev=>{const key=SK[id];if(['goalw','birth','height'].includes(key)&&ev.target.value.trim()===''){S.set[key]='';put.set();return renderSettings()}let v=num(ev.target.value);if(v>0){if(key==='sleep')v=Math.round(v*60);S.set[key]=v;if(S.set.rmin>S.set.rmax)S.set.rmax=S.set.rmin;put.set()}renderSettings()});
+$('#s-birth').addEventListener('change',ev=>{const v=ev.target.value;if(!v){S.set.birth='';put.set();return renderSettings()}const a=Number(today().slice(0,4))-Number(v.slice(0,4));if(a>=10&&a<=110){S.set.birth=v;put.set()}renderSettings()});
+$('#s-sleep').addEventListener('change',ev=>{const v=Math.round(num(ev.target.value));if(v>=240){S.set.sleep=v;put.set()}renderSettings()});
+for(const id in SK)$('#'+id).addEventListener('change',ev=>{const key=SK[id];if(['goalw','height'].includes(key)&&ev.target.value.trim()===''){S.set[key]='';put.set();return renderSettings()}let v=num(ev.target.value);if(v>0){S.set[key]=v;if(S.set.rmin>S.set.rmax)S.set.rmax=S.set.rmin;put.set()}renderSettings()});
 $('#hfile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const bar=$('#hbar'),bi=bar.querySelector('i'),msg=$('#hmsg');
  const prog=p=>{p=Math.min(100,p||0);bi.style.width=p.toFixed(0)+'%';msg.textContent=(p>=96?'Analyse des nuits et du cœur… ':'Lecture… ')+p.toFixed(0)+' %'};
  bar.hidden=false;bi.style.width='0';msg.dataset.busy='1';msg.textContent='Ouverture du fichier…';
@@ -1663,11 +1671,11 @@ const needOnb=()=>!S.set.onb&&!hKeys().length&&!S.sessions.length&&!Object.keys(
 function showOnb(step=0){const o=$('#onb');o.hidden=false;document.documentElement.style.overflow='hidden';
  $$('#onb .ob').forEach(x=>x.hidden=+x.dataset.step!==step);$$('#onb .ob-dots i').forEach((x,i)=>x.classList.toggle('on',i===step));
  if(step===0){const k=Date.now();$('#obg').innerHTML=[[68,'var(--eff)','Dépense','/100',[60,85]],[84,'var(--rec)','Énergie','%'],[91,'var(--slp)','Sommeil','/100']].map(([v,c,l,u,z])=>`<div class="gauge">${gaugeSVG(v,c,u,100,'obg|'+l+k,z)}<b>${l}</b></div>`).join('')}
- if(step===1){$('#ob-birth').value=S.set.birth||'';$('#ob-sex').value=S.set.sex||'';$('#ob-height').value=S.set.height||'';$('#ob-sleep').value=String(S.set.sleep||450)}
+ if(step===1){$('#ob-birth').value=birthISO()||'';$('#ob-birth').max=addD(today(),-3650);$('#ob-sex').value=S.set.sex||'';$('#ob-height').value=S.set.height||'';$('#ob-sleep').value=String(S.set.sleep||450)}
  o.scrollTop=0}
 function hideOnb(){$('#onb').hidden=true;document.documentElement.style.overflow=''}
-function saveProfile(){const y=new Date().getFullYear(),b=Math.round(num($('#ob-birth').value)),h=Math.round(num($('#ob-height').value)),sl=num($('#ob-sleep').value);
- if(b>=y-110&&b<=y-10)S.set.birth=b;if(h>=100&&h<=250)S.set.height=h;S.set.sex=$('#ob-sex').value;if(sl>=300)S.set.sleep=sl;const g=$('#onb [data-act="obgoal"].on');if(g){S.set.goal=g.dataset.g;delete S.set.trackMu;delete S.set.trackProt}put.set()}
+function saveProfile(){const b=$('#ob-birth').value,ba=b?Number(today().slice(0,4))-Number(b.slice(0,4)):0,h=Math.round(num($('#ob-height').value)),sl=num($('#ob-sleep').value);
+ if(ba>=10&&ba<=110)S.set.birth=b;if(h>=100&&h<=250)S.set.height=h;S.set.sex=$('#ob-sex').value;if(sl>=300)S.set.sleep=sl;const g=$('#onb [data-act="obgoal"].on');if(g){S.set.goal=g.dataset.g;delete S.set.trackMu;delete S.set.trackProt}put.set()}
 function onbGo(to){if(!S.set.goal&&!S.set.onb)S.set.goal='forme';S.set.onb=1;if(to==='empty')S.set.nowatch=1;else if(to!=='demo')S.set.nowatch=0;put.set();
  if(to==='demo')return loadDemo();
  hideOnb();

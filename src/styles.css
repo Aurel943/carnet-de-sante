@@ -1655,7 +1655,7 @@ ul#favs{display:block;margin:0 0 6px;padding:0;overflow:hidden;flex-wrap:nowrap}
 .sadd{display:flex;gap:8px;align-items:center;margin:0}.sadd input{flex:1;min-width:0}
 .sfav{margin:0}.sfav li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;padding:6px 0}
 .sfav li b{display:block;font-weight:500;font-size:0.9375rem}.sfav li small{display:block;color:var(--mute);font-size:0.8125rem}
-.srow .sv:has(select){flex-basis:62%}
+.srow .sv:has(select){flex-basis:62%}.srow .sv:has(#s-sleep){flex:0 0 auto}.srow .sv #s-sleep{width:auto}
 /* Plus : deux groupes (ce qu'on consulte, puis Réglages) */
 .hub .hg+.hg{margin-top:20px}
 /* Réglages, « Tes données » : des lignes qui ouvrent une page, comme le menu Plus */

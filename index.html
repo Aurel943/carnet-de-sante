@@ -167,11 +167,11 @@
   <p class="sgf">Arden ne te montre que ce qui compte pour toi. Sans musculation : pas de charges, de records ni de volume par muscle. Sans objectif de protéines : elles restent visibles dans tes repas, sans chiffre à atteindre.</p>
 
   <p class="sgh">Ton profil</p>
-  <div class="panel sg"><label class="srow"><span>Année de naissance</span><span class="sv"><input id="s-birth" inputmode="numeric" placeholder="ex. 1990"></span></label><label class="srow"><span>Taille</span><span class="sv"><input id="s-height" inputmode="numeric" placeholder="–"><u>cm</u></span></label><label class="srow"><span>Sexe</span><span class="sv"><select id="s-sex"><option value="">Non précisé</option><option value="h">Homme</option><option value="f">Femme</option></select></span></label></div>
-  <p class="sgf">Sert à calculer ta dépense au repos et tes repères selon l'âge (VO2 max, FC max). Ton poids vient de tes pesées.</p>
+  <div class="panel sg"><label class="srow"><span>Date de naissance</span><span class="sv"><input id="s-birth" type="date" min="1910-01-01" aria-label="Date de naissance"></span></label><label class="srow"><span>Taille</span><span class="sv"><input id="s-height" inputmode="numeric" placeholder="–"><u>cm</u></span></label><label class="srow"><span>Sexe</span><span class="sv"><select id="s-sex"><option value="">Non précisé</option><option value="h">Homme</option><option value="f">Femme</option></select></span></label></div>
+  <p class="sgf" id="s-birthf" hidden>Tu avais indiqué ton année de naissance : ajoute le jour et le mois pour que ton âge soit exact.</p><p class="sgf">Sert à calculer ta dépense au repos et tes repères selon l'âge (VO2 max, FC max). Ton poids vient de tes pesées.</p>
 
   <p class="sgh">Objectifs du jour</p>
-  <div class="panel sg"><label class="srow"><span>Pas</span><span class="sv"><input id="s-steps" inputmode="numeric"><u>pas</u></span></label><label class="srow"><span>Exercice</span><span class="sv"><input id="s-exmin" inputmode="numeric"><u>min</u></span></label><label class="srow"><span>Sommeil de base</span><span class="sv"><input id="s-sleep" inputmode="decimal"><u>h</u></span></label></div>
+  <div class="panel sg"><label class="srow"><span>Pas</span><span class="sv"><input id="s-steps" inputmode="numeric"><u>pas</u></span></label><label class="srow"><span>Exercice</span><span class="sv"><input id="s-exmin" inputmode="numeric"><u>min</u></span></label><label class="srow"><span>Sommeil de base</span><span class="sv"><select id="s-sleep" aria-label="Sommeil de base"></select></span></label></div>
   <p class="sgf">Ton besoin de sommeil part de ce chiffre, puis s'ajuste chaque soir à ta dette des 7 dernières nuits et à ta dépense de la journée.</p>
 
   <p class="sgh">Nutrition</p>
@@ -279,7 +279,7 @@
    <div class="ob-goals" role="radiogroup" aria-label="Ton objectif"><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="forme">Être en forme</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="poids">Perdre du poids</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="muscle">Prendre du muscle</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="endurance">Endurance</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="sommeil">Mieux dormir</button></div>
    <h3 class="ob-sub">Ton profil</h3>
    <div class="ob-form">
-    <label>Année de naissance<input id="ob-birth" inputmode="numeric" placeholder="ex. 1990" maxlength="4"></label>
+    <label>Date de naissance<input id="ob-birth" type="date" min="1910-01-01"></label>
     <label>Sexe<select id="ob-sex"><option value="">Non précisé</option><option value="h">Homme</option><option value="f">Femme</option></select></label>
     <label>Taille (cm)<input id="ob-height" inputmode="numeric" placeholder="ex. 175" maxlength="3"></label>
     <label>Heures de sommeil visées<select id="ob-sleep"><option value="420">7 h</option><option value="450" selected>7 h 30</option><option value="480">8 h</option><option value="510">8 h 30</option></select></label>

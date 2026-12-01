@@ -5,7 +5,12 @@ import {S,H,sessOn,memo,hLast,hKeys,trackProt,dayIt,sum,kcalOf,trackMu} from './
 import {WT} from './constants.js';
 
 /* Repères tirés des recommandations et des grandes études de cohorte ; ce sont des estimations, pas un diagnostic. */
-export const ageOf=()=>{const b=num(S.set.birth);return b>1900?new Date().getFullYear()-b:null};
+/* Âge en années révolues à la date d, d'après la date de naissance complète (AAAA-MM-JJ).
+   Une ancienne saisie (l'année seule) reste approchée, le temps que la date soit complétée dans Réglages. */
+export const birthISO=()=>{const b=String(S.set.birth||'');return /^\d{4}-\d{2}-\d{2}$/.test(b)?b:null};
+export const ageAt=(d=today())=>{const b=birthISO();if(b){const a=Number(d.slice(0,4))-Number(b.slice(0,4))-(d.slice(5)<b.slice(5)?1:0);return a>0?a:null}
+ const y=num(S.set.birth);return y>1900?Number(d.slice(0,4))-y:null};
+export const ageOf=()=>ageAt(today());
 export function vals(k,d,n,off=1){const v=[];for(let i=off;i<off+n;i++){const x=H(addD(d,-i))[k];if(has(x)&&(k==='tp'||num(x)>0))v.push(num(x))}return v}
 export function base(k,d,n=30){const v=vals(k,d,n);return v.length>=3?avg(v):null}
 export function winAvg(k,d,n){const v=vals(k,d,n,0);return avg(v)}
@@ -83,7 +88,7 @@ export function monitor(d){const out=[];for(const [k,l,u,f,fl,dir] of MON){const
  if(az<1.5){lab='Dans ta normale';col='var(--rec)'}else if(dir!==0&&dir!==-2&&z*dir>0){lab=dir>0?'Plus haut que d\'habitude':'Plus bas que d\'habitude';col='var(--trn)'}else if(dir===-2&&z<0){lab='Plus bas que d\'habitude';col='var(--mute)'}else{lab=az<2.5?'Inhabituel':'Très inhabituel';col=az<2.5?'var(--str)':'var(--bad)'}
  out.push({k,l,u,v,m,sd,z,lab,col,warn:az>=1.5&&col!=='var(--trn)'&&col!=='var(--mute)'})}return out}
 export const monFmt=(x,v)=>x.k==='tp'?sg(Math.round((v-x.m)*100)/100)+' °C':x.k==='rr'||x.k==='o2'?fx(v)+' '+x.u:r0(v)+' '+x.u;
-export function markers(){const L=hLast()||today(),out=[],age=num(S.set.birth)>1900?new Date().getFullYear()-num(S.set.birth):null,sex=S.set.sex,hgt=num(S.set.height),W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAvg(W,wk[wk.length-1]):null;
+export function markers(){const L=hLast()||today(),out=[],age=ageOf(),sex=S.set.sex,hgt=num(S.set.height),W=weights(),wk=Object.keys(W).sort(),wt=wk.length?wAvg(W,wk[wk.length-1]):null;
  const M=(t,v,st,p)=>out.push({t,v,st,p}),OK=['Optimal','var(--rec)'],GD=['Bon','var(--rec)'],MID=['À améliorer','var(--str)'],BAD=['À surveiller','var(--bad)'],NA=['À compléter','var(--mute)'];
  const rhr=winAvg('rhr',L,30);if(rhr)M('FC au repos',r0(rhr)+' bpm',rhr<55?['Athlétique','var(--rec)']:rhr<65?GD:rhr<75?['Correcte','var(--rec)']:rhr<90?MID:BAD,'Chez l\'adulte, 60 à 100 bpm au repos est considéré comme normal ; les sportifs d\'endurance descendent souvent sous 60. Les grandes études de suivi associent une FC de repos plus basse à un meilleur pronostic cardiovasculaire. Une hausse de 5 bpm ou plus pendant plusieurs jours accompagne souvent fatigue, maladie, alcool ou stress.');
  const vo=hKeys().filter(d=>H(d).vo2).map(d=>H(d).vo2);if(vo.length){const v=vo[vo.length-1];if(age&&sex){
@@ -162,9 +167,9 @@ const fresh=g=>g<=30?1:g<=90?.6:g<=180?.3:0;
 export const FA_W={vo2:3,rhr:1,hrr:1,st:.8,ex:.8,sl:.6,reg:.5,body:1};
 const FA_TOT=Object.values(FA_W).reduce((a,b)=>a+b,0);
 export function fitAge(L=hLast()||today()){
- const by=num(S.set.birth),sex=S.set.sex==='f'?'f':S.set.sex?'h':'';
- if(!(by>1900)||!sex)return{need:'profil'};
- const age=Number(L.slice(0,4))-by,it=[];
+ const age=ageAt(L),sex=S.set.sex==='f'?'f':S.set.sex?'h':'';
+ if(age==null||!sex)return{need:'profil'};
+ const it=[];
  const add=(k,t,v,d,q,n,why)=>{if(q>0&&isFinite(d))it.push({k,t,v,d:clamp(d,-20,20),w:FA_W[k],q:clamp(q,0,1),n,why})};
  const series=(k,n)=>{const o=[];for(let i=0;i<n;i++){const d=addD(L,-i),x=H(d)[k];if(has(x)&&num(x)>0)o.push([d,num(x)])}return o};
  const who=(a)=>`${sex==='f'?'une femme':'un homme'} de ${Math.round(a)} ans`;
