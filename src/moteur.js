@@ -74,7 +74,7 @@ export function recovery_(d){const h=H(d),c=[];
  const rk=h.nmin?'nmin':'rhr',rv=num(h[rk]),rb=zb(x=>num(H(x)[rk])||null,d);if(rv&&rb.m!=null){const z=(rb.m-rv)/Math.max(rb.s,1.5);c.push([rk==='nmin'?'FC min. nocturne':'FC au repos',clamp(65+z*12,0,100),.2,`${r0(rv)} bpm, normale ${r0(rb.m)} bpm`])}
  const sl=sleepScore(d);if(sl)c.push(['Sommeil',sl.s,.25,`score de sommeil ${sl.s}`]);
  const rrb=base('rr',d);if(h.rr&&rrb){const dv=h.rr-rrb;c.push(['Respiration',clamp(85-Math.abs(dv)*35,0,100),.05,`${fx(h.rr)} /min (${sg(Math.round(dv*10)/10)})`])}
- const tb=base('tp',d);if(has(h.tp)&&tb!=null){const dv=num(h.tp)-tb;c.push(['Température',clamp(dv<=0.3?85:85-(dv-0.3)*160,0,100),.05,`${sg(Math.round(dv*100)/100)} °C vs normale`])}
+ const tb=base('tp',d);if(has(h.tp)&&tb!=null){const dv=num(h.tp)-tb;c.push(['Température',clamp(dv<=0.3?85:85-(dv-0.3)*160,0,100),.05,`${f2(h.tp)} °C, ${sg(Math.round(dv*100)/100)} °C vs normale`])}
  if(!c.some(x=>/VFC|FC/.test(x[0])))return null;
  const W=c.reduce((a,x)=>a+x[2],0);return{s:Math.round(c.reduce((a,x)=>a+x[1]*x[2],0)/W),c}}
 export const loadOf=memo(loadOf_),effortOf=memo(effortOf_),needOf=memo(needOf_),sleepScore=memo(sleepScore_),recovery=memo(recovery_);

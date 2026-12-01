@@ -7,7 +7,7 @@ export const GLOSS=[
  ['rhr',/FC (au |de )?repos/i,'FC au repos','Ton cœur au calme, mesuré par la montre quand tu ne bouges pas depuis un moment. Plus basse, c\'est en général le signe d\'un cœur entraîné ; une hausse de plusieurs jours peut signaler fatigue ou maladie.'],
  ['spo2',/SpO₂|Saturation en oxygène/i,'SpO₂','Saturation en oxygène : la part d\'oxygène transportée par ton sang. Entre 95 et 100 % est normal ; elle baisse un peu la nuit.'],
  ['rr',/Fréquence respiratoire/i,'Fréquence respiratoire','Tes respirations par minute pendant le sommeil. Elle varie très peu d\'une nuit à l\'autre : une hausse nette peut précéder une infection.'],
- ['tp',/Température au poignet/i,'Température au poignet','L\'écart de température de ta peau la nuit par rapport à ta normale, pas ta température exacte. Une hausse de plus de 0,5 °C peut accompagner une infection, l\'alcool ou une chambre chaude.'],
+ ['tp',/Température au poignet/i,'Température au poignet','La température de ta peau au poignet pendant la nuit, mesurée par la montre. Elle est plus basse que celle de ton corps (vers 37 °C) et varie d\'une personne à l\'autre : c\'est surtout son écart à ta normale qui compte. Une hausse de plus de 0,5 °C peut accompagner une infection, l\'alcool ou une chambre chaude.'],
  ['rem',/Paradoxal/i,'Sommeil paradoxal (REM)','Le sommeil des rêves. Il aide la mémoire et l\'humeur, et se concentre en fin de nuit : se coucher tard ou se lever tôt le raccourcit.'],
  ['deep',/\bProfond\b/,'Sommeil profond','Le plus réparateur pour le corps, surtout en début de nuit. C\'est là que le corps récupère des efforts.'],
  ['core',/\bLéger\b/,'Sommeil léger','La phase la plus longue de la nuit, entre l\'éveil et le sommeil profond. Elle compte aussi pour la récupération.'],
