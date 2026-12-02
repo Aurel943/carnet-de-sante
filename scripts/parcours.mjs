@@ -86,17 +86,17 @@ try {
       expect(await page.$('#heroact .btn.pri'), 'pas d\'action principale');
       expect(await page.$$eval('#g3 .gu', (a) => a.map((x) => x.textContent).join(' ')) === '/100 % /100', 'unités des jauges incohérentes');
       expect(await page.isVisible('#appbar .abdate'), 'barre du haut sans la date');
-      expect((await page.$$('#vitals .vit')).length >= 4, 'moniteur de santé : tuiles manquantes');
+      expect((await page.$$('#vitals :is(.vit,.vchip)')).length >= 4, 'moniteur de santé : mesures manquantes');
       expect(await page.isVisible('#bal .balc'), 'pas de bilan dépensé / mangé');
       expect(await page.evaluate(() => document.querySelector('#vitals').getBoundingClientRect().top < document.querySelector('#sh-bal').getBoundingClientRect().top), 'le moniteur de santé doit être au-dessus de la nutrition');
       expect((await page.$$('#chrono .ev')).length >= 1, 'chronologie vide');
     });
 
     await step('chaque tuile du moniteur ouvre sa propre page (pas Énergie)', async () => {
-      expect(!(await page.$('#vitals .vit[data-go]')), 'une tuile du moniteur renvoie vers une autre page');
-      const ks = await page.$$eval('#vitals .vit[data-k]', (a) => a.map((x) => x.dataset.k));
+      expect(!(await page.$('#vitals :is(.vit,.vchip)[data-go]')), 'une tuile du moniteur renvoie vers une autre page');
+      const ks = await page.$$eval('#vitals :is(.vit,.vchip)[data-k]', (a) => a.map((x) => x.dataset.k));
       for (const k of ks) {
-        await page.click(`#vitals .vit[data-k="${k}"]`);
+        await page.click(`#vitals :is(.vit,.vchip)[data-k="${k}"]`);
         await page.waitForSelector('#msheet:not([hidden]) #mdet .mhead');
         expect(!(await page.isVisible('#v-recuperation')), `la tuile ${k} a ouvert Énergie`);
         await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
@@ -123,7 +123,7 @@ try {
       expect(await page.$eval('#homeed .hmrow:last-child', (e) => e.dataset.k) === 'vit', 'le moniteur doit être tout en bas de la liste');
       expect(await top('#homecus') > await top('#vitals') && await top('#vitals') > await top('#sh-vit'), 'le bouton « Personnaliser l\'accueil » doit rester en dernier');
       await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
-      await page.reload(); await settle(page); await page.waitForSelector('#vitals .vit');
+      await page.reload(); await settle(page); await page.waitForSelector('#vitals :is(.vit,.vchip)');
       expect(!(await visible(page, '#bal')), 'le choix doit rester après rechargement');
       await page.click('#homecus [data-act="homeopen"]');
       await page.click('#homeed [data-act="homereset"]');
@@ -212,23 +212,33 @@ try {
       expect(qs.join(',') === 'food,mu,ci,bw,meas,med', 'actions inattendues : ' + qs.join(','));
       await page.click('#sheet [data-q="meas"]');
       await page.waitForSelector('#v-tendances:not([hidden])');
-      await page.waitForSelector('#mf', { state: 'visible', timeout: 3000 }).catch(() => { throw new Error('Noter → Mensurations doit ouvrir le formulaire'); });
-      await page.click('[data-act="mfopen"]');
+      await page.waitForSelector('#msheet:not([hidden]) #mf', { state: 'visible', timeout: 3000 }).catch(() => { throw new Error('Noter → Mensurations doit ouvrir sa feuille'); });
+      await page.click('#msl'); await page.waitForSelector('#msheet', { state: 'hidden' });
       await tab(page, 'aujourdhui');
       await page.click('.tplus'); await page.click('#sheet [data-q="med"]');
       await page.waitForSelector('[data-sub="dossier"]:not([hidden])');
     });
 
-    await step('dossier médical : ce qui est prévu d\'abord, formulaire ouvert par « Ajouter » ou par Noter', async () => {
-      await page.waitForSelector('#medf', { state: 'visible', timeout: 3000 }).catch(() => { throw new Error('Noter → Rendez-vous doit ouvrir le formulaire'); });
+    await step('dossier médical : ce qui est prévu d\'abord, une feuille pour ajouter (Noter ou « + ») et pour modifier', async () => {
+      await page.waitForSelector('#msheet:not([hidden]) #medf', { state: 'visible', timeout: 3000 }).catch(() => { throw new Error('Noter → Rendez-vous doit ouvrir sa feuille'); });
       await page.fill('#mti', 'Ophtalmo');
-      await page.click('#medf .btn.pri');
-      await page.waitForSelector('#medf', { state: 'hidden' });
+      await page.click('#msr [data-act="formok"]');
+      await page.waitForSelector('#msheet', { state: 'hidden' });
       expect(/Ophtalmo/.test(await text(page, '#medup')), 'le rendez-vous ajouté n\'apparaît pas dans « À venir »');
-      await page.click('[data-act="medopen"]');
-      expect(await page.isVisible('#medf'), '« Ajouter » n\'ouvre pas le formulaire');
-      await page.click('[data-act="medopen"]');
-      expect(await page.isHidden('#medf'), '« Fermer » ne replie pas le formulaire');
+      /* toucher la ligne l'ouvre pour la modifier, avec « Ajouter au calendrier » et « Supprimer » */
+      await page.click('#medup li:has-text("Ophtalmo")');
+      await page.waitForSelector('#msheet:not([hidden]) #medf');
+      expect(await page.inputValue('#mti') === 'Ophtalmo', 'la feuille de modification n\'est pas pré-remplie');
+      expect(await page.isVisible('#meddel') && await page.isVisible('#medcal'), 'modifier : « Supprimer » ou « Ajouter au calendrier » manque');
+      await page.fill('#mti', 'Ophtalmologue');
+      await page.click('#msr [data-act="formok"]');
+      await page.waitForSelector('#msheet', { state: 'hidden' });
+      const t = await text(page, '#medup');
+      expect(/Ophtalmologue/.test(t) && (t.match(/Ophtalmo/g) || []).length === 1, 'la modification doit remplacer l\'entrée, pas en ajouter une');
+      await page.click('#subadd');
+      expect(await page.isVisible('#medf'), '« + » n\'ouvre pas la feuille');
+      expect(await page.isHidden('#meddel'), 'ajouter : pas de « Supprimer »');
+      await page.click('#msl'); await page.waitForSelector('#msheet', { state: 'hidden' });
     });
 
     await step('menus qui défilent de côté : fondu sur le bord où il reste des choix', async () => {

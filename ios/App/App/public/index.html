@@ -13,8 +13,8 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-  <script type="module" crossorigin src="./assets/main-Cm-yqLyv.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/main-BhI6htjQ.css">
+  <script type="module" crossorigin src="./assets/main-eVVwKfUl.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-j7PfJu7Q.css">
 </head>
 <body>
 <header class="top">
@@ -74,7 +74,7 @@
  <div class="panel g12"><div class="two" style="align-items:center"><div class="gauge big" id="gsl"></div><div><div class="eyebrow">Composantes du score</div><div class="comp" id="slc"></div></div></div><div class="stats" id="sls"></div><div id="hvcmp"></div><div class="coach" id="slcoach"></div></div>
  <div class="panel g8"><div class="ph"><h2>La nuit en détail</h2><span class="mute small" id="hypsub"></span></div><p class="vd" id="vd-hyp"></p><div class="fig hyp" id="fhyp"><svg></svg></div>
   <div class="lg"><span><i style="--c:var(--awake)"></i>Éveil</span><span><i style="--c:var(--rem)"></i>Paradoxal (REM)</span><span><i style="--c:var(--core)"></i>Léger</span><span><i style="--c:var(--deep)"></i>Profond</span><span><i style="--c:var(--hrt)"></i>FC</span><span><i style="--c:var(--mind)"></i>VFC (mesures de la montre)</span></div></div>
- <div class="panel g4"><h2>14 dernières nuits</h2><p class="vd" id="vd-s14"></p><div id="s14"></div><div class="lg"><span><i style="--c:var(--deep)"></i>Profond</span><span><i style="--c:var(--core)"></i>Léger</span><span><i style="--c:var(--rem)"></i>Paradoxal</span><span><i style="--c:color-mix(in srgb,var(--slp) 30%,var(--field))"></i>Non détaillé</span></div></div>
+ <div class="panel g4"><h2>14 dernières nuits</h2><p class="vd" id="vd-s14"></p><div id="s14"></div><div class="lg"><span><i style="--c:var(--deep)"></i>Profond</span><span><i style="--c:var(--core)"></i>Léger</span><span><i style="--c:var(--rem)"></i>Paradoxal</span><span><i style="--c:color-mix(in srgb,var(--slp) 30%,var(--field))"></i>Non détaillé</span><span><i class="tgl"></i>Ton besoin</span></div></div>
  <button type="button" class="deep g12" data-act="deep" data-v="sommeil"></button>
  <div class="panel g12 adv"><h2>Tendances du sommeil</h2><div class="kpis" id="sk"></div><div class="seg" id="slt"></div><div class="seg" id="slpr" style="margin-left:8px"></div><div class="stats" id="fsk" style="margin:0 0 12px"></div><div class="fig" id="fs"><svg></svg></div><p class="mute small" id="fsn"></p></div>
 </section>
@@ -124,13 +124,11 @@
  <div class="panel g12 recap" id="recap"></div>
  <div class="panel g12"><div class="ph"><h2>Bilan santé</h2><span class="mute small">30 derniers jours</span></div><p class="vd" id="vd-mk"></p><div class="mkrs" id="mkrs"></div><p class="mute small">Repères issus des recommandations courantes (OMS pour l'activité, normes de VO2 max par âge et sexe, etc.), appliqués à tes données. Ce n'est pas un diagnostic : en cas de doute, parles-en à ton médecin.</p></div>
  <div class="panel g12" id="fa-card" hidden></div>
- <div class="panel g8 adv"><div class="ph"><h2>Ta semaine</h2><span class="mute small" id="wkr"></span></div><p class="vd" id="vd-wk"></p><div id="week" class="scroll"></div></div>
+ <div class="panel g8 adv"><div class="ph"><h2>La semaine en chiffres</h2><span class="mute small" id="wkr"></span></div><p class="vd" id="vd-wk"></p><div id="week" class="scroll"></div></div>
  <div class="panel g4 adv"><h2>Rigueur du suivi</h2><div class="stats" id="rig"></div><p class="mute small">Sur les 14 derniers jours. Plus le suivi est complet, plus les scores et les analyses sont fiables.</p></div>
  <div class="panel g7"><h2>Ce que disent tes données</h2><ul class="ins" id="insights"></ul><p class="mute small">Analyses sur tes 120 derniers jours. Ce sont des associations observées chez toi, pas des preuves de cause à effet ; elles se fiabilisent avec le temps.</p></div>
- <div class="panel g5"><div class="ph"><h2>Mensurations</h2><button type="button" class="btn small" data-act="mfopen" aria-expanded="false">Noter</button></div>
-  <form id="mf" hidden><div class="grid5"><label>Tour de taille (cm)<input id="m-taille" inputmode="decimal"></label><label>Poitrine (cm)<input id="m-poitrine" inputmode="decimal"></label><label>Bras (cm)<input id="m-bras" inputmode="decimal"></label><label>Cuisse (cm)<input id="m-cuisse" inputmode="decimal"></label><label>Hanches (cm)<input id="m-hanches" inputmode="decimal"></label></div>
-  <div class="row" style="margin-top:0"><input id="mdate" type="date" style="width:auto" aria-label="Date"><button class="btn pri">Enregistrer</button></div></form>
-  <div id="mtab" class="scroll"></div></div>
+ <div class="panel g5"><div class="ph"><h2>Mensurations</h2><button type="button" class="btn small" data-act="mfopen">Noter</button></div>
+  <ul class="flist mlist" id="mtab"></ul></div>
  <div class="panel g12"><h2>Poids</h2><p class="vd" id="vd-bw"></p><div class="kpis" id="bk"></div><div class="fig" id="fw"><svg></svg></div><p class="mute small">Points : pesées. Ligne : moyenne sur 7 jours. Pointillés : ton objectif.</p></div>
  <button type="button" class="deep g12" data-act="deep" data-v="tendances"></button>
  <div class="panel g12 adv"><h2>Bien-être, 60 jours</h2><div class="lg" style="margin:0 0 10px"><span><i style="--c:var(--mind)"></i>Humeur</span><span><i style="--c:var(--nut)"></i>Énergie</span><span><i style="--c:var(--bad)"></i>Stress ressenti</span></div><div class="fig sm" id="fj"><svg></svg></div><p class="mute small">Échelle de 1 à 5, moyenne sur 7 jours, d'après ton check-in.</p></div>
@@ -149,15 +147,15 @@
   <button class="hr" data-act="psub" data-s="forme" style="--c:var(--rec)"><i><svg viewBox="0 0 24 24"><path d="M6.3 17.7a8 8 0 1 1 11.4 0"/><circle cx="17.7" cy="17.7" r="1.4" fill="currentColor" stroke="none"/></svg></i><span><b>Âge de forme</b><small>L'âge de ton corps d'après ton cœur, ton souffle et ton mode de vie</small></span><em>›</em></button>
   <button class="hr" data-act="psub" data-s="dossier" style="--c:var(--hrt)"><i><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></i><span><b>Dossier médical</b><small>Rendez-vous, vaccins, analyses, blessures</small></span><em>›</em></button>
  </div><div class="hg">
+  <button class="hr" data-act="psub" data-s="aide" style="--c:var(--rec)"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></i><span><b>Comment Arden calcule</b><small>Ce que veulent dire tes trois scores</small></span><em>›</em></button>
   <button class="hr" data-act="psub" data-s="reglages" style="--c:var(--mute)"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></i><span><b>Réglages</b><small>Profil, objectifs, Apple Santé, sauvegarde</small></span><em>›</em></button>
  </div></div>
- <div class="subbar" id="subbar" hidden><button class="btn small" id="subback" data-act="psub" data-s="">‹ Plus</button><h2 id="subt"></h2></div>
+ <div class="subbar" id="subbar" hidden><button class="btn small" id="subback" data-act="psub" data-s="">‹ Plus</button><h2 id="subt"></h2><button type="button" class="subadd" id="subadd" data-act="medopen" aria-label="Ajouter au dossier" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
  <div data-sub="forme" hidden id="fage"></div>
  <div data-sub="dossier" hidden>
-  <div class="panel"><div class="ph"><h2>Ajouter au dossier</h2><button type="button" class="btn small pri" data-act="medopen" aria-expanded="false">Ajouter</button></div>
-   <form id="medf" hidden><div class="grid3"><label>Type<select id="mt"><option>Rendez-vous</option><option>Vaccin</option><option>Analyse</option><option>Blessure</option><option>Note</option></select></label><label>Date<input id="md" type="date" required></label><label>Intitulé<input id="mti" required placeholder="ex. Dentiste, rappel DTP"></label><label>Praticien ou lieu<input id="mw" placeholder="option"></label><label>Prochain rappel<input id="mn" type="date"></label><label>Notes<input id="mno" placeholder="résultats, consignes…"></label></div><button class="btn pri">Ajouter</button></form></div>
   <div class="panel"><h2>À venir</h2><ul class="flist med" id="medup"></ul></div>
   <div class="panel"><h2>Historique</h2><div class="seg" id="medflt"></div><ul class="flist med" id="medhist"></ul></div>
+  <div class="panel docp"><h2>Pour ton médecin</h2><p class="vd">Un résumé d'une page sur tes 3 derniers mois : repères de santé, sommeil, activité, poids et dossier. À imprimer ou à envoyer en PDF.</p><button type="button" class="btn" data-act="docpdf">Préparer le résumé</button></div>
  </div>
  <div data-sub="reglages" hidden>
   <p class="sgh">Tes données</p>
@@ -173,14 +171,18 @@
   <p class="sgf" id="s-birthf" hidden>Tu avais indiqué ton année de naissance : ajoute le jour et le mois pour que ton âge soit exact.</p><p class="sgf">Sert à calculer ta dépense au repos et tes repères selon l'âge (VO2 max, FC max). Ton poids vient de tes pesées.</p>
 
   <p class="sgh">Objectifs du jour</p>
-  <div class="panel sg"><label class="srow"><span>Pas</span><span class="sv"><input id="s-steps" inputmode="numeric"><u>pas</u></span></label><label class="srow"><span>Exercice</span><span class="sv"><input id="s-exmin" inputmode="numeric"><u>min</u></span></label><label class="srow"><span>Sommeil de base</span><span class="sv"><select id="s-sleep" aria-label="Sommeil de base"></select></span></label></div>
-  <p class="sgf">Ton besoin de sommeil part de ce chiffre, puis s'ajuste chaque soir à ta dette des 7 dernières nuits et à ta dépense de la journée.</p>
+  <div class="panel sg"><label class="srow"><span>Pas</span><span class="sv"><input id="s-steps" inputmode="numeric"><u>pas</u></span></label><label class="srow"><span>Exercice</span><span class="sv"><input id="s-exmin" inputmode="numeric"><u>min</u></span></label><label class="srow"><span>Sommeil visé</span><span class="sv"><select id="s-sleep" aria-label="Sommeil visé"></select></span></label><label class="srow"><span>Heure de lever</span><span class="sv"><input id="s-wake" type="time" aria-label="Heure de lever (vide : d'après tes nuits)"></span></label></div>
+  <p class="sgf">Ton besoin de sommeil part de ce chiffre, puis s'ajuste chaque soir à ta dette des 7 dernières nuits et à ta dépense de la journée. L'heure de coucher conseillée part de ton heure de lever : laisse-la vide pour qu'Arden prenne celle de tes nuits.</p>
+
+  <p class="sgh">Rappels</p>
+  <div class="panel sg" id="remset"><label class="chk srow"><input type="checkbox" id="r-bed" data-r="bed"><span>Heure du coucher<small>30 min avant l'heure conseillée</small></span></label><label class="chk srow"><input type="checkbox" id="r-ci" data-r="ci"><span>Check-in du soir<small>à 20 h 30, s'il n'est pas déjà fait</small></span></label><label class="chk srow"><input type="checkbox" id="r-bw" data-r="bw"><span>Pesée du lundi<small>à 7 h 30, à jeun</small></span></label><label class="chk srow"><input type="checkbox" id="r-med" data-r="med"><span>Dossier médical<small>la veille d'un rendez-vous, 7 jours avant un rappel</small></span></label></div>
+  <p class="sgf" id="remf">Des rappels doux, un seul à la fois, jamais insistants. Tout est éteint au départ : allume seulement ce qui t'aide.</p>
 
   <p class="sgh">Nutrition</p>
-  <div class="panel sg"><label class="srow"><span>Calories</span><span class="sv"><input id="s-kcal" inputmode="numeric"><u>kcal</u></span></label><label class="srow prot-only"><span>Protéines</span><span class="sv"><input id="s-prot" inputmode="numeric"><u>g</u></span></label><label class="srow"><span>Eau</span><span class="sv"><input id="s-water" inputmode="numeric"><u>ml</u></span></label><label class="srow"><span>Poids visé</span><span class="sv"><input id="s-goalw" inputmode="decimal" placeholder="facultatif"><u>kg</u></span></label><button type="button" class="srow scalc" data-act="kcalc"><span><b>Calculer pour moi</b><small>D'après ton profil, ta dépense et ton poids visé</small></span><em>›</em></button>
+  <div class="panel sg"><label class="srow"><span>Calories</span><span class="sv"><input id="s-kcal" inputmode="numeric"><u>kcal</u></span></label><label class="srow prot-only"><span>Protéines</span><span class="sv"><input id="s-prot" inputmode="numeric"><u>g</u></span></label><label class="srow"><span>Eau</span><span class="sv"><input id="s-water" inputmode="decimal"><u>L</u></span></label><label class="srow"><span>Poids visé</span><span class="sv"><input id="s-goalw" inputmode="decimal" placeholder="facultatif"><u>kg</u></span></label><button type="button" class="srow scalc" data-act="kcalc"><span><b>Calculer pour moi</b><small>D'après ton profil, ta dépense et ton poids visé</small></span><em>›</em></button>
    <div class="srow scol"><span>Compléments suivis</span><div class="schips" id="suplist"></div><form id="supf" class="sadd"><input id="supn" placeholder="ex. Créatine 5 g" aria-label="Ajouter un complément"><button class="btn small">Ajouter</button></form></div>
-   <div class="srow scol"><span>Aliments favoris</span><ul class="flist sfav" id="favlist"></ul></div></div>
-  <p class="sgf">Les compléments se cochent d'un toucher dans Nutrition. Pour ajouter un favori, touche l'étoile d'un aliment en le notant.</p>
+   <div class="srow scol"><span>Aliments favoris</span><ul class="flist sfav" id="favlist"></ul></div><div class="srow scol"><span>Mes repas</span><ul class="flist sfav" id="cmblist"></ul></div></div>
+  <p class="sgf">Les compléments se cochent d'un toucher dans Nutrition. Pour ajouter un favori, touche l'étoile d'un aliment en le notant. Pour enregistrer un repas entier (ton bol du matin…), touche « Enregistrer ce repas » sous un repas noté.</p>
 
   <div class="mu-only">
   <p class="sgh">Musculation</p>
@@ -196,6 +198,20 @@
   <p class="sgh">Avancé</p>
   <div class="panel sg"><label class="srow"><span>VFC de la nuit</span><span class="sv"><select id="s-hvm"><option value="sdnn">SDNN du sommeil</option><option value="rmssd">RMSSD du sommeil</option></select></span></label></div>
   <p class="sgf">Tes scores utilisent toujours la VFC mesurée pendant ton sommeil, au calme : la moyenne de la journée affichée par l'app Santé mélange effort, stress et digestion. « SDNN du sommeil » : les mesures de la montre prises pendant que tu dors. « RMSSD du sommeil » : recalculée battement par battement, la mesure la plus utilisée par la recherche sur la récupération.</p>
+  <p class="sgh">Arden</p>
+  <div class="sgl"><button class="hr" data-act="psub" data-s="aide" style="--c:var(--rec)"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></i><span><b>Comment Arden calcule</b><small>Dépense, énergie, sommeil, âge de forme</small></span><em>›</em></button><button class="hr" data-act="onbagain" style="--c:var(--slp)"><i><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></i><span><b>Revoir la présentation</b><small>Les trois écrans du début, ton objectif</small></span><em>›</em></button><button class="hr" data-act="ext" data-u="https://github.com/Aurel943/carnet-de-sante/issues" style="--c:var(--trn)"><i><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg></i><span><b>Une question, un souci ?</b><small>Écris-nous sur la page du projet</small></span><em>›</em></button></div>
+  <p class="sgf" id="appver2"></p>
+ </div>
+ <div data-sub="aide" hidden>
+  <div class="panel aide"><p class="vd">Trois scores, toujours comparés à ta propre normale : pas à une moyenne de la population.</p>
+   <h3 style="--c:var(--eff)">Dépense</h3><p>L'effort de ta journée, de 0 à 100, d'après le temps passé dans chaque zone de fréquence cardiaque (les minutes en zone haute comptent plus). La zone conseillée dépend de ton énergie du matin : 60 à 85 quand tu as bien récupéré, 40 à 65 au milieu, 10 à 40 quand ton corps demande du repos.</p>
+   <h3 style="--c:var(--rec)">Énergie</h3><p>Ce que ton corps a récupéré pendant la nuit, en pourcentage. Surtout ta VFC pendant le sommeil (près de la moitié du score), puis ton sommeil, ta FC la plus basse de la nuit, ta respiration et ta température au poignet, chacune comparée à tes 30 dernières nuits. Il faut 7 nuits pour établir ta normale.</p>
+   <h3 style="--c:var(--slp)">Sommeil</h3><p>La qualité de ta nuit, de 0 à 100 : la durée par rapport à ton besoin (le plus gros morceau), la part de sommeil profond et paradoxal, l'efficacité (le temps passé à dormir), la régularité de ton coucher et les réveils. Ton besoin part de ton sommeil visé, puis s'ajuste à ta dette des 7 dernières nuits et à l'effort de la journée.</p>
+   <h3 style="--c:var(--rec)">Âge de forme</h3><p>L'âge que « fait » ton corps d'après tes repères (VO2 max, FC au repos, récupération cardiaque, pas, activité, sommeil, tour de taille), comparés aux normes de ton âge et de ton sexe. Toujours avec une fourchette et un indice de confiance.</p>
+   <h3 style="--c:var(--nut)">Nutrition</h3><p>Ce qu'il te reste à manger compare tes repas notés à ton objectif. La dépense du jour additionne ton métabolisme de base (calculé à partir de ton profil) et les calories actives de la montre.</p>
+   <h3 style="--c:var(--mute)">Ce qu'Arden n'est pas</h3><p>Arden n'est pas un dispositif médical : ses analyses sont des repères pour toi, pas un diagnostic. Un signe qui t'inquiète, une douleur, un essoufflement inhabituel : parles-en à un professionnel de santé.</p>
+   <h3 style="--c:var(--slp)">Tes données</h3><p>Tout reste sur ton appareil : pas de compte, pas de serveur. Arden lit Apple Santé sans jamais rien y écrire. Pense à faire une sauvegarde de temps en temps (Réglages → Sauvegarde et confidentialité).</p>
+  </div>
  </div>
  <div data-sub="apple" hidden>
   <div class="panel" id="hkpanel" hidden><h2>Apple Santé</h2>
@@ -241,6 +257,11 @@
   <div class="ms-body" data-k="wk" hidden><div id="wdet"></div></div>
   <div class="ms-body" data-k="checkin" hidden><div id="cibody"></div></div>
   <div class="ms-body" data-k="home" hidden><div id="homeed"></div></div>
+  <div class="ms-body" data-k="meas" hidden><form id="mf" class="sform"><p class="sform-h">En centimètres. Les chiffres gris sont tes dernières mesures.</p><div class="grid5"><label>Tour de taille<input id="m-taille" inputmode="decimal"></label><label>Poitrine<input id="m-poitrine" inputmode="decimal"></label><label>Bras<input id="m-bras" inputmode="decimal"></label><label>Cuisse<input id="m-cuisse" inputmode="decimal"></label><label>Hanches<input id="m-hanches" inputmode="decimal"></label></div>
+   <label class="sform-d">Date<input id="mdate" type="date"></label><button type="submit" hidden></button>
+   <button type="button" class="btn danger sform-del" id="mfdel" data-act="mfdel" hidden>Supprimer ces mensurations</button></form></div>
+  <div class="ms-body" data-k="med" hidden><form id="medf" class="sform"><div class="grid3"><label>Type<select id="mt"><option>Rendez-vous</option><option>Vaccin</option><option>Analyse</option><option>Blessure</option><option>Note</option></select></label><label>Date<input id="md" type="date" required></label><label>Intitulé<input id="mti" required placeholder="ex. Dentiste, rappel DTP"></label><label>Praticien ou lieu<input id="mw" placeholder="facultatif"></label><label>Prochain rappel<input id="mn" type="date"></label><label>Notes<input id="mno" placeholder="résultats, consignes…"></label></div><button type="submit" hidden></button>
+   <div class="sform-acts"><button type="button" class="btn" id="medcal" data-act="medcal" hidden>Ajouter au calendrier</button><button type="button" class="btn danger" id="meddel" data-act="meddel" hidden>Supprimer</button></div></form></div>
   <div class="ms-body" data-k="food" hidden>
    <div class="fmeals" id="fmeals" role="group" aria-label="Repas"></div>
    <div class="fsr"><input id="fq" type="search" placeholder="Rechercher un aliment" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Rechercher un aliment"></div>
@@ -254,7 +275,7 @@
      </div>
      <div id="fyest"></div>
      <div id="fpills"></div>
-     <ul class="fres" id="frec"></ul><ul class="fres" id="ffav" hidden></ul><ul class="fres" id="mprods" hidden></ul>
+     <ul class="fres" id="frec"></ul><ul class="fres" id="fcmb" hidden></ul><ul class="fres" id="ffav" hidden></ul><ul class="fres" id="mprods" hidden></ul>
      <div class="fempty" id="fempty"><b>Cherche, scanne, ou ajoute juste des calories.</b><span>Tout ce que tu notes ici revient ensuite en un toucher.</span></div>
     </div>
    </div>
@@ -277,20 +298,23 @@
    <button type="button" class="btn pri ob-cta" data-act="onb" data-to="1">Commencer</button>
   </section>
   <section class="ob" data-step="1" hidden>
+   <button type="button" class="ob-back" data-act="onb" data-to="0" aria-label="Revenir à l'étape précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
    <h2>Ton objectif</h2>
-   <p class="ob-lead">Arden te montre seulement ce qui compte pour toi. Tout est facultatif et modifiable dans les réglages.</p>
+   <p class="ob-lead">Choisis ce qui compte le plus pour toi : Arden te montre seulement ce qui va avec. Tout est facultatif et modifiable dans les réglages.</p>
    <div class="ob-goals" role="radiogroup" aria-label="Ton objectif"><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="forme">Être en forme</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="poids">Perdre du poids</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="muscle">Prendre du muscle</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="endurance">Endurance</button><button type="button" class="chip" role="radio" aria-checked="false" data-act="obgoal" data-g="sommeil">Mieux dormir</button></div>
+   <div class="ob-form ob-wt" id="ob-wt" hidden><label>Poids actuel (kg)<input id="ob-w" inputmode="decimal" placeholder="ex. 78"></label><label>Poids visé (kg)<input id="ob-gw" inputmode="decimal" placeholder="ex. 72"></label></div>
    <h3 class="ob-sub">Ton profil</h3>
    <div class="ob-form">
     <label>Date de naissance<input id="ob-birth" type="date" min="1910-01-01"></label>
     <label>Sexe<select id="ob-sex"><option value="">Non précisé</option><option value="h">Homme</option><option value="f">Femme</option></select></label>
     <label>Taille (cm)<input id="ob-height" inputmode="numeric" placeholder="ex. 175" maxlength="3"></label>
-    <label>Heures de sommeil visées<select id="ob-sleep"><option value="420">7 h</option><option value="450" selected>7 h 30</option><option value="480">8 h</option><option value="510">8 h 30</option></select></label>
+    <label>Sommeil visé<select id="ob-sleep"><option value="420">7 h</option><option value="450" selected>7 h 30</option><option value="480">8 h</option><option value="510">8 h 30</option></select></label>
    </div>
    <button type="button" class="btn pri ob-cta" data-act="onb" data-to="2">Continuer</button>
    <button type="button" class="btn ghost" data-act="onb" data-to="2" data-skip="1">Plus tard</button>
   </section>
   <section class="ob" data-step="2" hidden>
+   <button type="button" class="ob-back" data-act="onb" data-to="1" aria-label="Revenir à l'étape précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
    <h2>Tes données</h2>
    <p class="ob-lead">Avec une Apple Watch, Arden calcule ta dépense, ton énergie et ton sommeil. Sans montre, tu suis déjà tes repas, ton poids, tes séances et ton humeur.</p>
    <button type="button" class="hr ob-choice" data-act="onbGo" data-go2="apple" style="--c:var(--rec)"><i><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><span><b>Importer Apple Santé</b><small>Depuis l'app Santé : Exporter toutes les données de santé</small></span><em>›</em></button>
@@ -298,7 +322,7 @@
    <button type="button" class="hr ob-choice" data-act="onbGo" data-go2="empty" style="--c:var(--mute)"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span><b>Pas de montre ? Commence sans</b><small>Repas, poids, séances et humeur se notent en quelques touchers</small></span><em>›</em></button>
    <p class="mute small ob-note">Arden n'est pas un dispositif médical : ses analyses ne remplacent pas l'avis d'un professionnel de santé.</p>
   </section>
-  <div class="ob-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="ob-dots"><button type="button" data-act="onb" data-to="0" aria-label="Étape 1 : présentation"><i></i></button><button type="button" data-act="onb" data-to="1" data-skip="1" aria-label="Étape 2 : ton objectif"><i></i></button><button type="button" data-act="onb" data-to="2" data-skip="1" aria-label="Étape 3 : tes données"><i></i></button></div>
  </div>
 </div>
 <div id="brief" hidden role="dialog" aria-modal="true" aria-labelledby="brt">
@@ -310,7 +334,7 @@
   <button type="button" class="btn pri ob-cta" data-act="briefok">C'est parti</button>
  </div>
 </div>
-<div id="cele" hidden role="status" aria-live="polite"><div class="ce-in"><div class="ce-arcs" aria-hidden="true"><i></i><i></i><i></i></div><b id="cet"></b><span id="ces"></span></div></div>
+<div id="cele" hidden role="status" aria-live="polite"><div class="ce-in"><div class="ce-arcs" aria-hidden="true"><i></i><i></i><i></i></div><b id="cet"></b><span id="ces"></span><small class="ce-go">Touche pour continuer</small></div></div>
 <div id="scan" hidden role="dialog" aria-modal="true" aria-label="Scanner un code-barres">
  <video id="scv" playsinline muted></video>
  <div class="sc-mask" aria-hidden="true"><div class="sc-box"><i></i></div></div>

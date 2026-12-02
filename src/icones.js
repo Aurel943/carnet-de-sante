@@ -93,11 +93,11 @@ const BY=[
  [/phases|récupératrice|profond|paradoxal/i,'layers'],[/régularit|horaires|endormissement|chronologie|historique/i,'clock'],[/continuité/i,'wave'],[/réveils/i,'moon'],
  [/nuit|sommeil|durée/i,'moon'],[/efficacit/i,'target'],[/dépense|besoins caloriques|calories/i,'flame'],[/énergie/i,'bolt'],[/charge/i,'load'],
  [/journal d'entraînement|exercices/i,'list'],[/volume|muscu|force|tonnage|séries/i,'dumbbell'],[/records?/i,'trophy'],
- [/semaines|ta semaine|à venir|calendrier/i,'calendar'],[/activit|pas\b|marche/i,'steps'],
+ [/semaine|derniers jours|à venir|calendrier/i,'calendar'],[/activit|pas\b|marche/i,'steps'],
  [/nutrition|protéines|repas/i,'plate'],[/hydrat|eau\b/i,'glass'],[/poids/i,'scale'],[/mensurations|tour de taille/i,'tape'],[/masse grasse|corps|IMC/i,'body'],
- [/bien-être|humeur/i,'smile'],[/rigueur/i,'check'],[/disent tes données|corrélation/i,'bulb'],[/tendances|par rapport|évolution/i,'trend'],
+ [/bien-être|humeur|comment tu te sens/i,'smile'],[/ce qui joue/i,'arc'],[/étiquettes/i,'tag'],[/rigueur/i,'check'],[/disent tes données|corrélation/i,'bulb'],[/tendances|par rapport|évolution/i,'trend'],
  [/ta journée/i,'sun'],[/apple santé/i,'heart'],[/restent chez toi|tes données/i,'lock'],[/sauvegarde/i,'cloud'],[/effacer/i,'trash'],[/à propos/i,'info'],
- [/objectif/i,'target'],[/dossier|médical|ajouter au dossier/i,'cross'],[/note/i,'note'],[/allure|distance/i,'run'],
+ [/objectif/i,'target'],[/dossier|médical|médecin|ajouter au dossier/i,'cross'],[/note/i,'note'],[/allure|distance/i,'run'],
 ];
 export const icFor=t=>{const s=String(t||'');for(const [r,k] of BY)if(r.test(s))return k;return null};
 

@@ -20,13 +20,25 @@ L'objectif met aussi en avant ce qui compte pour lui : « Mieux dormir » place 
 
 Le bouton **+** (Noter) va droit à l'essentiel : **Repas, Séance, Check-in, Poids** en grand, puis « Plus rarement » : **Mensurations** et **Rendez-vous médical**. Rien n'y est en double : le scan est dans la recherche du repas, l'eau dans la tuile Hydratation, le choix muscu / autre sport dans la feuille Séance, la synchro Apple Santé dans la capsule en haut, la respiration guidée sur la page Énergie.
 
+Tout ce qui se note s'ouvre en feuille, **Mensurations** et **Dossier médical** compris, et **se modifie** en touchant sa ligne (supprimer est dans la feuille, avec « Annuler »). Un rendez-vous s'**ajoute au calendrier** de l'appareil (fichier .ics, alerte la veille). Le dossier prépare aussi un **résumé pour ton médecin** : une page sur 3 mois (repères, sommeil, activité, poids, dossier), à imprimer ou à enregistrer en PDF.
+
+**Mes repas** : un repas noté (ton bol du matin…) s'enregistre en entier sous son repas (« Enregistrer ce repas ») et se rajoute d'un toucher depuis la feuille Repas, n'importe quel jour. Réglages → Nutrition les liste.
+
+**Rappels** (appli iPhone, Réglages → Rappels, tous éteints au départ) : heure du coucher (30 min avant l'heure conseillée), check-in du soir (20 h 30, s'il n'est pas fait), pesée du lundi, dossier médical (la veille d'un rendez-vous, 7 jours avant un rappel). Notifications locales programmées sur l'iPhone, sans serveur. **Heure de lever** réglable (Réglages → Objectifs du jour) ; vide, Arden prend celle de tes nuits.
+
+**Widget** (appli iPhone) : les trois jauges du jour sur l'écran d'accueil ou l'écran verrouillé. Le code est prêt ; la cible se crée une fois dans Xcode ([docs/WIDGET.md](docs/WIDGET.md)).
+
+**Comment Arden calcule** (Plus, et Réglages → Arden) : ce que veulent dire les trois scores, l'âge de forme, la nutrition, en mots simples. Réglages → Arden propose aussi de revoir la présentation et d'écrire sur la page du projet.
+
+**Accessibilité** : VoiceOver lit la valeur des jauges et la conclusion de chaque graphique, les zones à toucher font au moins 44 pt, le texte coloré reste lisible (contraste 4,5:1) en thème clair.
+
 Sur iPhone, la barre d'onglets suit l'ordre des jauges : **Résumé · Dépense · Énergie · Sommeil · Plus**, avec le bouton **+** (Noter) à côté. **Nutrition** s'ouvre depuis sa carte du Résumé ou depuis Plus, **Tendances** depuis la carte « Ta semaine » du Résumé ou depuis Plus ; le bouton « ‹ » ramène à l'onglet d'où l'on vient, qui reste allumé. Sur ordinateur, tous les onglets sont dans la barre latérale.
 
 Chaque mesure a son **icône**, la même partout : tuiles du Résumé, moniteur de santé, titres de cartes (pastille à la couleur de la mesure), fiches et repères sous les courbes. Les états se lisent en symboles (coche dans la normale, flèche plus haut ou plus bas, attention), les explications en puces (✓ ce qui va bien, ↓ ce qui tire vers le bas, → le conseil, « Pourquoi ? » à déplier), et les courbes marquent les jours qui comptent (alcool, malade, séance, nuit courte…), avec leur légende.
 
 | Onglet | Contenu |
 | --- | --- |
-| **Aujourd'hui** | Titre du jour et sa phrase, jauges dépense / énergie / sommeil (zone de dépense conseillée sur l'arc), plan du jour, action principale, carte du soir avant le coucher, carte **Nutrition** (ce qu'il reste à manger, protéines, dépense en regard, prochain repas à noter en un toucher ou « Comme hier »), moniteur de santé, carte « Ta semaine » qui mène à Tendances, tuiles (stress, VFC, FC au repos, activité, nutrition, hydratation), courbe cardiaque de la journée, activités, check-in (humeur, énergie, stress, courbatures, étiquettes) |
+| **Aujourd'hui** | Titre du jour et sa phrase, jauges dépense / énergie / sommeil (zone de dépense conseillée sur l'arc), plan du jour, action principale, carte du soir avant le coucher, carte **Nutrition** (ce qu'il reste à manger, protéines, dépense en regard, prochain repas à noter en un toucher ou « Comme hier »), moniteur de santé, carte « Ta semaine » qui mène à Tendances, tuiles (stress, VFC, FC au repos, activité, nutrition, hydratation), courbe cardiaque de la journée, activités, check-in (humeur, vitalité, stress, courbatures, étiquettes) |
 | **Sommeil** | Score et composantes, hypnogramme de la nuit avec FC et VFC, 14 dernières nuits, tendances, besoin de sommeil et heure de coucher conseillée |
 | **Énergie** | Score, moniteur de santé (plage normale personnelle), VFC nocturne, FC nocturne, stress estimé, signes vitaux (SpO₂, respiration, température au poignet…) |
 | **Dépense** | Zones cardiaques du jour, **journal d'entraînement** du plus récent au plus ancien (à l'heure de début), puis les 16 dernières semaines ; chaque entraînement ouvre sa **fiche** : heures, FC moyenne et max, calories, distance et allure, dépense, courbe de FC minute par minute (35 derniers jours), zones, **récupération cardiaque** à 1 min estimée par Arden (FC à la fin moins FC une minute après, à partir de la FC minute par minute ; comparée à tes séances du même type), exercices et séries, comparaison avec la séance précédente du même type. En analyse détaillée : charge d'entraînement (ratio 7 j / 28 j), volume par groupe musculaire, 1RM estimé, records |

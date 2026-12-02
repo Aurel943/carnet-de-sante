@@ -64,3 +64,13 @@ export const healthKitMock={
  // Simulateur : la montre termine son entraînement (commencé `min` minutes plus tôt, sinon à son vrai début)
  _endWorkout(min,ty='TraditionalStrengthTraining'){const e=Date.now()/1000,t=min!=null?e-min*60:(this._wk??e-45*60);this._wk=null;this._ls.forEach(f=>f({k:'wk',samples:[{t,e,ty}]}))},
 };
+// Rappels : le simulateur les garde en mémoire (window.__rappels) pour les tests, sans rien afficher
+Object.assign(healthKitMock,{
+ async notifyAuthorize(){return{granted:true}},
+ async notifySchedule({items=[]}={}){const now=Date.now()/1000;window.__rappels=items.filter(x=>x.at>now).slice(0,60);return{count:window.__rappels.length}},
+ async notifyCancel(){window.__rappels=[];},
+});
+// Impression : le simulateur ouvre la feuille d'impression du navigateur
+Object.assign(healthKitMock,{async printHtml({html}){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';f.srcdoc=html;document.body.appendChild(f);f.onload=()=>{f.contentWindow.print();setTimeout(()=>f.remove(),60000)}}});
+// Widget : le simulateur garde les chiffres envoyés (window.__widget), pour les tests
+Object.assign(healthKitMock,{async widgetUpdate(o){window.__widget=o}});

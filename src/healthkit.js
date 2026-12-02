@@ -70,3 +70,15 @@ export async function readHealthKit({from=addD(today(),-395),sex='',age=null,onP
   onProgress(++k/n*95);await new Promise(res=>setTimeout(res,0))}
  onProgress(97);await new Promise(res=>setTimeout(res,20));
  return {...P.result(),from,count}}
+
+/* ---------- rappels : notifications locales de l'appli iOS (programmées sur l'iPhone, sans serveur) ---------- */
+/** Vrai si l'appareil peut programmer les rappels d'Arden (appli iOS, ou simulateur en mode iOS). */
+export const hasNotify=()=>hasHealthKit();
+/** Demande d'iOS (une seule fois ; ensuite, c'est dans Réglages → Notifications → Arden). */
+export async function notifyAuthorize(){const r=await api().notifyAuthorize();return !!(r&&r.granted)}
+/** Remplace tous les rappels d'Arden par ceux-ci : [{ id, title, body, at (secondes depuis 1970) }]. */
+export async function notifySchedule(items){return api().notifySchedule({items})}
+/** Imprime une page HTML (feuille d'impression d'iOS, qui permet aussi de l'enregistrer en PDF ou de la partager). */
+export async function printNative(html){return api().printHtml({html})}
+/** Les chiffres du jour pour le widget d'écran d'accueil (sans effet tant que le widget n'est pas installé). */
+export async function widgetUpdate(o){try{await api().widgetUpdate(o)}catch(e){/* module natif plus ancien : pas de widget */}}

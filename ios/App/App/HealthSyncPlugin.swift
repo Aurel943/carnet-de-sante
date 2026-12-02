@@ -1,6 +1,9 @@
 import Foundation
 import Capacitor
 import HealthKit
+import UserNotifications
+import UIKit
+import WidgetKit
 
 /// Lecture directe d'Apple Santé (HealthKit) pour Arden.
 ///
@@ -24,6 +27,13 @@ import HealthKit
 /// un entraînement se termine sur la montre (il n'arrive dans Apple Santé qu'une fois fini). `HealthSync.stopLive()` la referme.
 ///
 /// L'appli ne fait que lire : rien n'est écrit dans Apple Santé.
+///
+/// Rappels (notifications locales, programmées sur l'iPhone, sans serveur) :
+/// `HealthSync.notifyAuthorize()` → `{ granted }` (demande d'iOS, une seule fois),
+/// `HealthSync.notifySchedule({ items: [{ id, title, body, at }] })` remplace tous les rappels d'Arden
+/// (`at` en secondes depuis 1970, heure locale de l'appareil), `HealthSync.notifyCancel()` les retire tous.
+///
+/// Résumé pour le médecin : `HealthSync.printHtml({ html })`. Widget : `HealthSync.widgetUpdate({ day, title, e, r, s })`.
 @objc(HealthSyncPlugin)
 public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HealthSyncPlugin"
@@ -33,7 +43,12 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "query", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startLive", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stopLive", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "stopLive", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "notifyAuthorize", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "notifySchedule", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "notifyCancel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "printHtml", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "widgetUpdate", returnType: CAPPluginReturnPromise)
     ]
 
     /// Requêtes ouvertes pendant une séance (fermées par stopLive, ou à la séance suivante)
@@ -74,6 +89,100 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         if let mind = HKObjectType.categoryType(forIdentifier: .mindfulSession) { set.insert(mind) }
         set.insert(HKObjectType.workoutType())
         return set
+    }
+
+    // MARK: - Rappels (notifications locales)
+
+    /// Préfixe des identifiants : Arden ne retire que ses propres rappels.
+    private let notifyPrefix = "arden."
+
+    @objc func notifyAuthorize(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, error in
+            if let error = error {
+                call.reject(error.localizedDescription)
+                return
+            }
+            call.resolve(["granted": granted])
+        }
+    }
+
+    @objc func notifySchedule(_ call: CAPPluginCall) {
+        let items = call.getArray("items", JSObject.self) ?? []
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { pending in
+            let old = pending.map { $0.identifier }.filter { $0.hasPrefix(self.notifyPrefix) }
+            center.removePendingNotificationRequests(withIdentifiers: old)
+            let now = Date().timeIntervalSince1970
+            var added = 0
+            // iOS garde au plus 64 rappels en attente par appli
+            for item in items.prefix(60) {
+                // un nombre JavaScript arrive en Double (ou en Int s'il est entier)
+                let atValue: Double? = (item["at"] as? Double) ?? (item["at"] as? Int).map { Double($0) } ?? (item["at"] as? NSNumber)?.doubleValue
+                guard let id = item["id"] as? String, let title = item["title"] as? String,
+                      let at = atValue, at > now else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = (item["body"] as? String) ?? ""
+                content.sound = .default
+                let date = Date(timeIntervalSince1970: at)
+                let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                center.add(UNNotificationRequest(identifier: self.notifyPrefix + id, content: content, trigger: trigger))
+                added += 1
+            }
+            call.resolve(["count": added])
+        }
+    }
+
+    @objc func notifyCancel(_ call: CAPPluginCall) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { pending in
+            center.removePendingNotificationRequests(withIdentifiers: pending.map { $0.identifier }.filter { $0.hasPrefix(self.notifyPrefix) })
+            call.resolve()
+        }
+    }
+
+    // MARK: - Impression (résumé pour le médecin)
+
+    /// `HealthSync.printHtml({ html })` : la feuille d'impression d'iOS (imprimer, ou « Enregistrer dans Fichiers » en PDF, partager).
+    @objc func printHtml(_ call: CAPPluginCall) {
+        guard let html = call.getString("html") else {
+            call.reject("Page vide.")
+            return
+        }
+        DispatchQueue.main.async {
+            let info = UIPrintInfo(dictionary: nil)
+            info.outputType = .general
+            info.jobName = "Résumé santé · Arden"
+            let pc = UIPrintInteractionController.shared
+            pc.printInfo = info
+            let formatter = UIMarkupTextPrintFormatter(markupText: html)
+            formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
+            pc.printFormatter = formatter
+            pc.present(animated: true) { _, done, error in
+                if let error = error {
+                    call.reject(error.localizedDescription)
+                } else {
+                    call.resolve(["done": done])
+                }
+            }
+        }
+    }
+
+    // MARK: - Widget (écran d'accueil, écran verrouillé)
+
+    /// `HealthSync.widgetUpdate({ day, title, e, r, s })` : les chiffres du jour pour le widget d'Arden,
+    /// écrits dans le groupe d'applis partagé avec la cible ArdenWidget (voir docs/WIDGET.md).
+    /// Sans ce groupe (widget pas encore installé), l'écriture reste sans effet.
+    @objc func widgetUpdate(_ call: CAPPluginCall) {
+        let d = UserDefaults(suiteName: "group.com.aurel943.arden")
+        d?.set(call.getString("day") ?? "", forKey: "day")
+        d?.set(call.getString("title") ?? "", forKey: "title")
+        for k in ["e", "r", "s"] {
+            if let v = call.getInt(k) { d?.set(v, forKey: k) } else { d?.removeObject(forKey: k) }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
     }
 
     // MARK: - Méthodes exposées

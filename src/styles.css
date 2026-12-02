@@ -535,7 +535,7 @@ a{text-decoration:none}
 @media(max-width:800px){
  /* explications : coupées à deux lignes, « plus » pour lire la suite */
  .panel>p.mute.small{position:relative}
- .panel>p.mute.small.more:not(.open)::after{content:'plus';position:absolute;right:0;bottom:0;padding-left:34px;color:var(--tint);background:linear-gradient(90deg,transparent,var(--panel) 30px)}
+ .panel>p.mute.small.more:not(.open)::after{content:'…\00a0plus';position:absolute;right:0;bottom:0;padding-left:46px;color:var(--tint);font-weight:600;background:linear-gradient(90deg,transparent,var(--panel) 40px)}
  /* records : colonne « série la plus lourde » masquée sur téléphone, faute de place */
  #recs th:nth-child(2),#recs td:nth-child(2){display:none}
 }
@@ -644,7 +644,7 @@ a{text-decoration:none}
 @media(max-width:800px){
  .mkr p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;position:relative;cursor:pointer}
  .mkr p.open{display:block}
- .mkr p.more:not(.open)::after{content:'plus';position:absolute;right:0;bottom:0;padding-left:34px;color:var(--tint);background:linear-gradient(90deg,transparent,var(--panel2) 30px)}
+ .mkr p.more:not(.open)::after{content:'…\00a0plus';position:absolute;right:0;bottom:0;padding-left:46px;color:var(--tint);font-weight:600;background:linear-gradient(90deg,transparent,var(--panel2) 40px)}
 }
 
 /* ---------- pages de détail ---------- */
@@ -839,7 +839,7 @@ label.btn.filebtn:not(.pri){color:var(--ink)}
  .hero .gauge span{font-size:0.75rem}
  #coach{margin-top:12px;padding:11px 14px;font-size:0.9375rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;position:relative;cursor:pointer}
  #coach.open{display:block}
- #coach.more:not(.open)::after{content:'plus';position:absolute;right:14px;bottom:11px;padding-left:34px;color:var(--ink);font-weight:600;background:linear-gradient(90deg,transparent,var(--panel2) 30px)}
+ #coach.more:not(.open)::after{content:'…\00a0plus';position:absolute;right:14px;bottom:11px;padding-left:46px;color:var(--ink);font-weight:600;background:linear-gradient(90deg,transparent,var(--panel2) 40px)}
  /* frise de la semaine plus serrée */
  .wkstrip{margin:-8px 0 12px}
  .wd{padding:4px 0 5px;gap:2px}
@@ -1955,3 +1955,122 @@ ul#favs{display:block;margin:0 0 6px;padding:0;overflow:hidden;flex-wrap:nowrap}
 .dragging .hgrip{cursor:grabbing}
 .homerst{display:block;margin:0 auto}
 @media(prefers-reduced-motion:reduce){.hmrow{transition:none}}
+
+/* ---------- zones à toucher : au moins 44 pt sous le doigt, sans changer le dessin ---------- */
+@media (pointer:coarse){
+ .glq::after{inset:-16px}
+ :is(.x,.sechl,.btn.small){position:relative}
+ :is(.x,.sechl,.btn.small)::before{content:'';position:absolute;inset:-6px -2px}
+ .x::before{inset:-6px}
+ .sechl::before{inset:-9px -4px}
+ .mchip{min-height:36px}
+}
+
+/* ---------- texte en couleur : assez de contraste sur fond clair (4,5:1) ----------
+   Les couleurs de section restent vives pour les arcs, pastilles et barres ; écrites en petit texte,
+   elles sont foncées en thème clair (le thème sombre les garde telles quelles). */
+:root{--ok-t:light-dark(color-mix(in oklab,var(--ok) 72%,#000),var(--ok))}
+.vs.ok,.gd,.up{color:var(--ok-t)}
+.st{color:light-dark(color-mix(in oklab,var(--c) 58%,#000),var(--c))}
+.t2 span.st{color:light-dark(color-mix(in oklab,var(--c) 58%,#000),var(--c))}
+#demobar .dlab b{color:light-dark(color-mix(in oklab,var(--trn) 85%,#000),var(--trn))}
+.glw{white-space:nowrap}
+[data-sub=reglages] div:not(.panel)>.sgh:first-child{margin-top:22px}
+/* plus de petits libellés en capitales (« FC MOYENNE », « KG/SEM. ») : la casse normale, comme dans iOS 26 */
+:is(.stat span,.kpis span,.mealh,.ms-sec,.daynav p,.br-hi,.ob-demo-e){text-transform:none;letter-spacing:-.005em}
+:is(.stat span,.kpis span){font-size:0.8125rem}
+:is(.stat span,.kpis span,.mealh,.ms-sec)::first-letter{text-transform:uppercase}
+.lg i.tgl{width:2px;height:12px;border-radius:1px;background:var(--ink);opacity:.45;vertical-align:-2px}
+#checkin.dup{display:none}
+/* moniteur du Résumé : les mesures dans la normale en pastilles cochées */
+.vrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.vchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px 6px 8px;border:0;border-radius:99px;background:var(--panel);color:var(--mute);font:500 0.875rem var(--font);cursor:pointer;transition:transform .3s var(--spring)}
+.vchip:active{transform:scale(.95)}
+.vchip b{font:600 0.9375rem var(--round);color:var(--ink)}
+.vchip b small{font:500 0.8125rem var(--round);color:var(--mute)}
+.vchip svg{width:16px;height:16px;border-radius:50%;padding:2px;background:var(--ok);fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.vchip.na svg{background:var(--field)}
+#cele .ce-go{display:block;margin-top:18px;font-size:0.8125rem;color:var(--mute)}
+.balp{display:block;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink);font-weight:500}
+h1,h2,#dtitle,.rt{text-wrap:balance}
+
+/* ---------- retour : un seul geste partout, le bouton rond en haut à gauche (comme Nutrition) ----------
+   Tendances et les sous-pages de Plus gardent la même barre du haut que les pages de jour. */
+@media(max-width:800px){
+ :root:has(#dback:not([hidden])) main .wrap,:root:has(#v-plus:not([hidden]) #subbar:not([hidden])) main .wrap{padding-top:calc(var(--sat) + var(--ab) + 6px)}
+ #dback,#subback{position:fixed;top:calc(var(--sat) + (var(--ab) - 44px) / 2);left:16px;z-index:40;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:50%;font-size:0;color:transparent;display:grid;place-items:center;
+  background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);box-shadow:0 4px 16px rgba(0,0,0,.1),inset 0 0 0 .5px var(--glass-edge);transition:transform .3s var(--spring)}
+ #dback[hidden]{display:none}
+ #dback::after,#subback::after{content:'';width:22px;height:22px;background:var(--ink);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+ #dback:active,#subback:active{transform:scale(.92)}
+}
+:root.ms-open :is(#dback,#subback){visibility:hidden}
+/* « + » de chaque repas : action secondaire, en gris (le graphite reste à l'action principale de l'écran) */
+.madd{background:var(--field);color:var(--ink)}
+.nsub{margin:14px 0 6px;font-size:0.8125rem;font-weight:600;color:var(--mute)}
+.wbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+/* aller vers une page : toujours une capsule grise avec « › », comme « Détails › » */
+:is(.wkcard,.nightc,.wtc) .go{display:inline-flex;align-self:flex-start;width:max-content;margin-top:10px;padding:6px 12px;border-radius:99px;background:var(--field);color:var(--ink);font:500 0.875rem var(--font);text-decoration:none}
+/* ---------- feuilles Mensurations et Dossier médical ---------- */
+.sform{display:grid;gap:14px;padding:4px 0 24px}
+.sform-h{margin:0;color:var(--mute);font-size:0.9375rem}
+.sform label{display:grid;gap:6px;font-size:0.875rem;font-weight:500;color:var(--mute)}
+.sform :is(input,select){font:500 1.0625rem var(--font);color:var(--ink);background:var(--panel);border:0;border-radius:var(--r-ctl);padding:12px 14px;min-height:48px;width:100%}
+.sform .grid5,.sform .grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sform-acts{display:flex;flex-wrap:wrap;gap:10px}
+.sform .btn.danger,.sform-acts .btn{min-height:46px}
+.sform-del{justify-self:start}
+/* « + » à côté du titre d'une sous-page de Plus (Dossier médical) */
+.subbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px}
+.subbar>#subback{grid-column:1/-1;justify-self:start}
+.subadd{width:44px;height:44px;border-radius:50%;border:0;background:var(--field);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform .3s var(--spring)}
+.subadd[hidden]{display:none}
+.subadd:active{transform:scale(.9)}
+.subadd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* lignes du dossier et des mensurations : la ligne entière s'ouvre pour modifier */
+.flist :is(.medli,.mli){cursor:pointer;grid-template-columns:4.4rem minmax(0,1fr) auto}
+.flist :is(.medli,.mli) em{font-style:normal;color:var(--mute2);font-size:1.375rem;align-self:center}
+.flist :is(.medli,.mli):active{opacity:.6}
+.mli{display:grid;gap:14px;align-items:center;padding:12px 0;border-top:.5px solid var(--line)}
+.mli:first-child{border-top:0}
+.mli .mv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:0.9375rem;color:var(--mute)}
+.mli .mv b{color:var(--ink);font-weight:600;font-family:var(--round)}
+.mli .mv small{font-size:0.8125rem}
+/* accueil : retour à l'étape d'avant, points touchables */
+.ob-dots{gap:2px}
+.ob-dots button{width:28px;height:28px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.ob-dots button i{width:8px;height:8px;border-radius:50%;background:var(--mute2);transition:background .2s}
+.ob-dots button.on i{background:var(--ink)}
+.ob-back{align-self:flex-start;width:44px;height:44px;margin:0 0 -6px -6px;border:0;border-radius:50%;background:var(--field);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.ob-back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ob-wt{margin-top:-4px}
+.ob-wt[hidden]{display:none}
+.ob-hk{margin:-4px 4px 6px;line-height:1.4}
+@media(max-width:800px){.comp .cr{grid-template-columns:8rem minmax(0,1fr) 2.6rem}}
+/* grille des 16 semaines : jours à gauche, mois en haut */
+.hmw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 6px}
+.hmm{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;font-size:0.6875rem;color:var(--mute);white-space:nowrap}
+.hmm span{overflow:visible}
+.hmd{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;font-size:0.6875rem;color:var(--mute);align-items:center}
+.st0{display:inline-flex;color:var(--ok)}.st0 svg{width:18px;height:18px}
+.kburn{color:var(--mute)!important}.kburn svg{color:var(--eff)}
+.srow .sv input#s-rmin,.srow .sv input#s-rmax{background:none;border-radius:0;padding:0;text-align:right;flex:0 0 2rem;width:2rem}.srow .sv input#s-rmin{text-align:right}.srow .sv input#s-rmax{text-align:left;margin-left:2px}
+/* check-in : neutre tant que rien n'est choisi (pas de rouge avant même de répondre) */
+.dial[aria-valuenow=""]{--c:var(--mute)!important}
+.dlgst label{display:flex;align-items:center;gap:8px}
+.dlgst .dst{width:44px;height:44px;border-radius:50%;border:0;background:var(--field);color:var(--ink);font:500 1.5rem/1 var(--round);cursor:pointer;flex:none;transition:transform .3s var(--spring)}
+.dlgst .dst:active{transform:scale(.9)}
+.chip em.up{font-style:normal}
+.chk.srow span small{display:block;font-size:0.8125rem;color:var(--mute);font-weight:400;margin-top:1px}.chk.srow input:disabled+span{opacity:.55}
+/* page « Comment Arden calcule » */
+.aide h3{display:flex;align-items:center;gap:8px;margin:20px 0 4px;font-size:1.0625rem}
+.aide h3::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c)}
+.aide p:not(.vd){margin:0;color:var(--mute);line-height:1.45}
+a.hr{text-decoration:none;color:inherit}
+.msave{margin:10px 0 0}.mchip.msave svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.dlgtx input{width:100%;font-size:1.0625rem;text-align:left;padding:12px 14px;border-radius:14px;background:var(--field);border:0;color:var(--ink)}
+#nwat .wrow{flex-wrap:wrap}#nwat .wl{flex:1 1 auto;min-width:9rem}#nwat .wl b{white-space:nowrap}#nwat .wbtn{flex-wrap:nowrap}
+.sform .grid3,.sform .grid5{background:var(--panel);border-radius:var(--r-card);padding:4px 16px}.sform .grid5{padding:14px 16px}
+.sform .grid5 input{background:var(--field)}
+@media(min-width:801px){.tiles .tile .k{white-space:nowrap;font-size:0.8125rem}}

@@ -81,7 +81,8 @@ export const loadOf=memo(loadOf_),effortOf=memo(effortOf_),needOf=memo(needOf_),
 export const recLab=s=>s>=67?['Élevée','var(--rec)']:s>=34?['Moyenne','var(--str)']:['Basse','var(--bad)'];
 export const effTarget=r=>r==null?null:r>=67?[60,85]:r>=34?[40,65]:[10,40];
 export const stressLab=s=>s<10?'Faible':s<20?'Modéré':s<35?'Élevé':'Très élevé';
-export function wakeAvg(d){const v=vals('sw',d,14,0);return v.length?avg(v):null}
+/* heure de lever : celle réglée par toi (réveil fixe), sinon la moyenne de tes 14 dernières nuits ; en heure « relative » (midi = 0) */
+export function wakeAvg(d){if(has(S.set.wake)&&/^\d\d:\d\d$/.test(S.set.wake)){const [h,m]=S.set.wake.split(':').map(Number);return h*60+m-720}const v=vals('sw',d,14,0);return v.length?avg(v):null}
 export const MON=[['hrv','VFC nocturne','ms',d=>nhrv(d),.05,1],['nmin','FC la plus basse la nuit','bpm',d=>num(H(d).nmin)||null,1.5,-1],['rhr','FC au repos','bpm',d=>num(H(d).rhr)||null,1.5,-1],['dip','Baisse de FC nocturne','%',d=>has(H(d).dip)?num(H(d).dip):null,2,1],['rr','Fréquence respiratoire','/min',d=>num(H(d).rr)||null,.4,0],['o2','Saturation en oxygène','%',d=>num(H(d).o2)||null,.6,1],['tp','Température au poignet','°C',d=>has(H(d).tp)?num(H(d).tp):null,.15,-2]];
 export function monitor(d){const out=[];for(const [k,l,u,f,fl,dir] of MON){const v=f(d);if(v==null)continue;const b=[];for(let i=1;i<=30;i++){const x=f(addD(d,-i));if(x!=null)b.push(x)}if(b.length<7)continue;
  const m=avg(b),sd=Math.max(sdv(b),k==='hrv'?m*fl:fl),z=(v-m)/sd,az=Math.abs(z);let lab,col;

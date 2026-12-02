@@ -53,11 +53,26 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   sont faites dans ce mode pour montrer les valeurs finales.
 - Barre d'onglets sur iPhone, dans l'ordre des jauges : Résumé · Dépense · Énergie · Sommeil · Plus (+ le bouton
   Noter). Nutrition et Tendances n'ont pas d'onglet : elles s'ouvrent depuis le Résumé (carte Nutrition, carte
-  « Ta semaine ») ou depuis Plus, l'onglet d'origine reste allumé et « ‹ » y ramène. La nutrition reste mise en avant
+  « Tes 7 derniers jours ») ou depuis Plus, l'onglet d'origine reste allumé et « ‹ » y ramène. La nutrition reste mise en avant
   (carte sur le Résumé juste après le moniteur de santé, « Repas » en premier dans Noter).
 - Noter (bouton +) : quatre gestes du quotidien en tuiles (Repas, Séance, Check-in, Poids), puis « Plus rarement »
   en liste (Mensurations, Rendez-vous médical). N'y ajouter que ce qui n'existe nulle part ailleurs : pas de doublon
   avec les pages (scan dans Repas, eau dans Hydratation, synchro dans la capsule Santé, respiration sur Énergie).
+  Tout ce qui se note s'ouvre en feuille (`openSheet`), y compris Mensurations (`openMeas()`) et le dossier médical
+  (`openMed()`) ; une entrée notée se modifie en touchant sa ligne (la suppression est dans la feuille, avec « Annuler »).
+- Retour : un seul geste partout, le bouton rond en haut à gauche (`#abback` sur Nutrition, `#dback` sur Tendances,
+  `#subback` dans Plus), jamais une capsule « ‹ Page » dans le contenu.
+- Résumé sans redite : la phrase du jour indique la jauge dont elle parle (`k` de `dayStory`) et `planFor()` retire
+  sa ligne du plan ; une seule action principale par écran (la carte check-in se cache tant que le plan la propose) ;
+  le moniteur montre en grande tuile ce qui sort de la normale, le reste en pastilles cochées ; une seule fenêtre à
+  l'ouverture (`briefDue()` : pas de célébration pendant le briefing).
+- Accessibilité : les jauges portent leur valeur en `aria-label` (`gauge()`), les graphiques se lisent par la phrase
+  `.vd` de leur carte (`setFig`), zones à toucher d'au moins 44 pt (`::before`/`::after` agrandis, sans changer le
+  dessin), texte coloré assez contrasté en clair (couleur de section foncée par `color-mix`, ex. `--ok-t`). Un « ? »
+  du lexique reste collé à son mot (`.glw`). Nombres : toujours `fx` / `f2` / `r0` (vrai signe moins, jamais « -0 »),
+  eau en litres (réglage) et en cl (ajouts).
+- Check-in : humeur, vitalité (jamais « énergie », réservé au score), stress, courbatures ; cadrans neutres tant que
+  rien n'est choisi.
 - Ne pas supposer que tout le monde fait de la muscu ou vise des protéines : `trackMu()` / `trackProt()` (objectif
   choisi à l'accueil ou dans Réglages, interrupteurs) décident ; classes `mu-only` / `prot-only` pour masquer, et tout
   nouveau contenu sur la muscu ou les protéines doit en tenir compte. L'objectif pose aussi `goal-<objectif>` sur la
@@ -79,7 +94,10 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   retour dans l'appli (`liveEnsure`). Sans séance, une FC continue (`hrDense` : 4 mesures en 3 min) fait proposer « En cours
   sur ta montre » (`probe…`), qui démarre la séance à l'heure du début du pouls continu ; Arden demande, ne lance rien seul.
 - Module natif `ios/App/App/HealthSyncPlugin.swift` : `query` (lecture par période) et `startLive` / `stopLive` (FC et
-  calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle). Toute méthode native
+  calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle) ; `notifyAuthorize` /
+  `notifySchedule` / `notifyCancel` (rappels locaux, tous éteints au départ, programmés par `remPlan()` dans `main.js`,
+  dans la voix d'Arden : une invitation, jamais un reproche) ; `printHtml` (résumé pour le médecin) ; `widgetUpdate`
+  (chiffres du widget, voir `docs/WIDGET.md` : la cible du widget se crée une fois dans Xcode). Toute méthode native
   ajoutée doit aussi exister dans `src/healthkit-mock.js` (simulateur, tests `?ios=1`) ; le Swift n'est pas compilable
   ici : le relire avec soin et le signaler au propriétaire, qui le teste dans Xcode.
 - Navigation (comme sur iPhone) : un onglet rouvert depuis une autre partie de l'appli repart de son

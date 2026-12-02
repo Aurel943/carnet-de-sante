@@ -1,5 +1,12 @@
 # Revue UI / UX d'Arden — 2 décembre 2026
 
+> **État : tout est traité** (2 décembre 2026, même jour). Les points ci-dessous restent comme trace de la revue.
+> Deux ajouts demandent un passage dans Xcode : les rappels, le résumé PDF et l'écriture du widget passent par de
+> nouvelles méthodes du module natif (`HealthSyncPlugin.swift`, à compiler et tester) ; le widget lui-même demande
+> de créer sa cible une fois ([WIDGET.md](WIDGET.md)). Choix faits en route : pour le mode sans montre, les pages
+> Dépense, Énergie et Sommeil disent ce qui marche déjà et proposent Apple Santé (l'iPhone compte les pas), sans
+> changer la barre d'onglets ; les mensurations restent une liste par date (plus de tableau), modifiable ligne par ligne.
+
 **Méthode.** J'ai ouvert l'appli dans un navigateur réglé comme un iPhone (393 × 852) : premier lancement, mode
 « sans montre », données de démo le matin, le soir et la nuit, thème clair et sombre, texte agrandi (`?dt=1.35`),
 iPhone SE (375 × 667) et ordinateur (1366 × 900). J'ai fait environ 90 captures. J'ai aussi lu le code

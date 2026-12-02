@@ -7,7 +7,9 @@ import {ZC} from './constants.js';
 import {ICO,icoCol} from './icones.js';
 
 export const ro=new ResizeObserver(es=>es.forEach(e=>drawFig(e.target)));
-export function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f);markLeg(f,cfg.marks)}
+/* VoiceOver : un graphique se lit par la conclusion de sa carte (la phrase .vd), écrite juste après le dessin. */
+export function setFig(sel,cfg){const f=$(sel);f._d=cfg;if(!f._o){ro.observe(f);f._o=1}drawFig(f);markLeg(f,cfg.marks);
+ queueMicrotask(()=>{const p=f.closest('.panel,.ms,.sheet'),vd=p&&p.querySelector('.vd');f.setAttribute('role','img');f.setAttribute('aria-label',cfg.alt||(vd&&vd.textContent.trim())||'Graphique')})}
 /* légende des repères d'une courbe, juste sous elle : une icône par sorte de repère présente (Séance, Alcool, Nuit courte…) */
 function markLeg(f,M){let l=f.nextElementSibling;const has2=l&&l.classList.contains('mlg');if(!M){if(has2)l.hidden=true;return}
  const seen=new Map();for(const a of Object.values(M))for(const m of a)if(!seen.has(m.g))seen.set(m.g,m.k);
@@ -44,7 +46,7 @@ export function drawFig(f){const c=f._d;if(!c)return;if(c.type==='day')return dr
   else if(se.last){const [a,b]=px[px.length-1],l=se.pts[se.pts.length-1];let ty=b+5;for(const o of lastY)if(Math.abs(o-ty)<15)ty=o+(ty>=o?15:-15);lastY.push(ty);g+=`<circle cx="${a}" cy="${b}" r="4.5" fill="${se.col}"/><text class="lab" x="${a+8}" y="${ty}">${fm(l.y)}</text>`}}
  /* repères du jour sous la courbe (séance, étiquettes du check-in, nuit courte) : une icône par jour, ou un point si les jours sont serrés */
  if(MK){const per=(W-pl-pr)/Math.max(1,(x1-x0)/864e5),yc=H2-pb+20;for(const [dt,a] of Object.entries(MK)){const t=Date.parse(dt);if(t<x0-432e5||t>x1+432e5||!a.length)continue;const X=Xf(t),k=a[0].k,col=icoCol(k);
-   g+=per<9?`<circle cx="${X.toFixed(1)}" cy="${yc}" r="2.4" fill="${col}"/>`:`<g class="fmk" style="color:${col}" transform="translate(${(X-6.5).toFixed(1)} ${yc-6.5}) scale(${13/24})">${(ICO[k]||[''])[0]}</g>${a.length>1&&per>=16?`<circle cx="${(X+7).toFixed(1)}" cy="${yc-6}" r="1.8" fill="${col}"/>`:''}`}}
+   g+=per<9?`<circle cx="${X.toFixed(1)}" cy="${yc}" r="${Math.max(2.8,Math.min(4,per*.45)).toFixed(1)}" fill="${col}"/>`:`<g class="fmk" style="color:${col}" transform="translate(${(X-6.5).toFixed(1)} ${yc-6.5}) scale(${13/24})">${(ICO[k]||[''])[0]}</g>${a.length>1&&per>=16?`<circle cx="${(X+7).toFixed(1)}" cy="${yc-6}" r="1.8" fill="${col}"/>`:''}`}}
  s.innerHTML=g;
  const maps=c.series.map(se=>new Map(se.pts.map(p=>[p.x,p.y]))),dates=[...new Set(all.map(p=>p.x))].sort(),dx=dates.map(x=>Xf(Date.parse(x))),tfd=c.tf||(v=>fm(v)+(c.unit?' '+c.unit:''));
  f._g={hit:x=>{let bi=-1,bd=Infinity;for(let i=0;i<dx.length;i++){const q=Math.abs(dx[i]-x);if(q<bd){bd=q;bi=i}}if(bi<0||bd>40)return null;const dt=dates[bi],gx=dx[bi],rows=[],mk=[];
@@ -94,8 +96,8 @@ export function drawDay(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth
  interact(f)}
 export function drawHyp(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth,H2=f.clientHeight;if(!W)return;const sg2=c.segs||[];f.classList.toggle('nodata',!sg2.length);
  if(!sg2.length){f._g=null;s.innerHTML='';f.dataset.empty=c.empty||'Pas de détail pour cette nuit';return}
- const a0=Math.min(...sg2.map(x=>x[0]))-10,a1=Math.max(...sg2.map(x=>x[1]))+10,pl=nar(W)?44:64,pr=nar(W)?36:46,Xf=m=>pl+(m-a0)/(a1-a0)*(W-pl-pr);
- const lanes=[['Éveil','var(--awake)'],['REM','var(--rem)'],['Léger','var(--core)'],['Profond','var(--deep)']],top=8,lh=Math.min(34,(H2*.5-top)/4),code2lane={0:0,1:1,2:2,3:3,4:2};
+ const a0=Math.min(...sg2.map(x=>x[0]))-10,a1=Math.max(...sg2.map(x=>x[1]))+10,pl=nar(W)?60:72,pr=nar(W)?36:46,Xf=m=>pl+(m-a0)/(a1-a0)*(W-pl-pr);
+ const lanes=[['Éveil','var(--awake)'],['Paradoxal','var(--rem)'],['Léger','var(--core)'],['Profond','var(--deep)']],top=8,lh=Math.min(34,(H2*.5-top)/4),code2lane={0:0,1:1,2:2,3:3,4:2};
  let g='';lanes.forEach(([n],i)=>g+=`<text x="${pl-8}" y="${top+i*lh+lh/2+4}" text-anchor="end">${n}</text><line x1="${pl}" x2="${W-pr}" y1="${top+i*lh+lh/2}" y2="${top+i*lh+lh/2}" stroke="var(--line)" stroke-dasharray="2 4"/>`);
  const sorted=sg2.slice().sort((x,y)=>x[0]-y[0]);let prevL=null,prevX=null;
  for(const [a,b,cd] of sorted){const L=code2lane[cd]??2,y=top+L*lh+4,col=cd===4?'color-mix(in srgb,var(--slp) 45%,var(--field))':lanes[L][1];
@@ -110,7 +112,8 @@ export function drawHyp(f){const s=f.querySelector('svg'),c=f._d,W=f.clientWidth
  if(nv.length){const vs=nv.map(p=>p[1]),v0=Math.min(...vs)*.85,v1=Math.max(...vs)*1.1,Y=v=>b0+(1-(v-v0)/((v1-v0)||1))*(b1-b0);
   g+=`<text x="${W-pr+6}" y="${b0+8}" style="fill:var(--mind)">${Math.round(v1)}</text><text x="${W-pr+6}" y="${b1}" style="fill:var(--mind)">${Math.round(v0)}</text>`;
   g+=nv.map(([m,v])=>`<circle cx="${Xf(m).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="5" fill="var(--mind)" stroke="var(--panel)" stroke-width="2"/>`+(nv.length<=12?`<text class="lab" x="${Xf(m).toFixed(1)}" y="${(Y(v)-9).toFixed(1)}" text-anchor="middle" style="fill:var(--mind)">${Math.round(v)}</text>`:'')).join('')}
- g+=`<text x="${pl-8}" y="${(b0+b1)/2+4}" text-anchor="end">FC</text><line x1="${pl}" x2="${W-pr}" y1="${b0-8}" y2="${b0-8}" stroke="var(--line)"/>`;
+ /* unités des deux axes : FC en bpm à gauche, VFC en ms à droite */
+ g+=`<text x="${pl-8}" y="${(b0+b1)/2-2}" text-anchor="end">FC</text><text x="${pl-8}" y="${(b0+b1)/2+11}" text-anchor="end">bpm</text>`+(nv.length?`<text x="${W-pr+6}" y="${(b0+b1)/2-2}" style="fill:var(--mind)">VFC</text><text x="${W-pr+6}" y="${(b0+b1)/2+11}" style="fill:var(--mind)">ms</text>`:'')+`<line x1="${pl}" x2="${W-pr}" y1="${b0-8}" y2="${b0-8}" stroke="var(--line)"/>`;
  const step=(a1-a0)>540||nar(W)?120:60;for(let m=Math.ceil(a0/step)*step;m<=a1;m+=step)g+=`<text x="${Xf(m)}" y="${H2-4}" text-anchor="middle">${hhmm(m)}</text>`;
  s.innerHTML=g;
  const SN=['Éveil','Paradoxal (REM)','Léger','Profond','Endormi (phase non détaillée)'],SC=['var(--awake)','var(--rem)','var(--core)','var(--deep)','var(--slp)'];
@@ -140,7 +143,9 @@ export function gaugeSVG(v,col,unit,max=100,key,zone){const r=56,w=10,cy=74,p=v=
 /* zone conseillée : bande plus soutenue sur la piste, bornée par deux traits */
 export function zoneArc(cx,cy,r,w,[lo,hi],col,max=100){const b0=GA0+GSPAN*lo/max,b1=GA0+GSPAN*hi/max,edge=a=>{const c=Math.cos(a),s=Math.sin(a);return `<line x1="${(cx+(r-w/2-1)*c).toFixed(2)}" y1="${(cy+(r-w/2-1)*s).toFixed(2)}" x2="${(cx+(r+w/2+1)*c).toFixed(2)}" y2="${(cy+(r+w/2+1)*s).toFixed(2)}" stroke="${col}" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`};
  return `<path class="gz" d="${arcPath(cx,cy,r,b0,b1)}" fill="none" stroke="${col}" stroke-opacity=".32" stroke-width="${w}"/>${edge(b0)}${edge(b1)}`}
-export function gauge(v,col,label,sub,link,unit='%',big,zone){return `<${link?'button':'div'} class="gauge${big?' big':''}"${link?` data-go="${link}"`:''}>${gaugeSVG(v,col,unit,100,label+'|'+S.day+(big?'|b':''),zone)}<b>${label}</b><span>${sub||''}</span></${link?'button':'div'}>`}
+/* Le chiffre est dessiné dans le SVG (caché à VoiceOver) : l'étiquette le redit en clair. */
+const gaugeLab=(v,label,sub,unit)=>`${label} : ${v==null?'pas encore de valeur':Math.round(v)+(unit==='%'?' %':unit?' sur 100':'')}${sub?', '+String(sub).replace(/<[^>]*>/g,'').trim():''}`;
+export function gauge(v,col,label,sub,link,unit='%',big,zone){return `<${link?'button':'div'} class="gauge${big?' big':''}"${link?` data-go="${link}"`:` role="img"`} aria-label="${esc(gaugeLab(v,label,sub,unit))}">${gaugeSVG(v,col,unit,100,label+'|'+S.day+(big?'|b':''),zone)}<b>${label}</b><span>${sub||''}</span></${link?'button':'div'}>`}
 export const zbar=z=>{const t=(z||[]).reduce((a,b)=>a+b,0);return t?`<div class="zb">${z.map((m,i)=>m?`<i style="width:${m/t*100}%;background:${ZC[i]}"></i>`:'').join('')}</div>`:''};
 export const zleg=z=>`<div class="zl">${(z||[]).map((m,i)=>m?`<span><i style="--c:${ZC[i]}"></i>Z${i+1} ${m} min</span>`:'').join('')}</div>`;
 /* Un entraînement : FC minute par minute (de 2 min avant le début à quelques minutes après la fin), zones en fond,
