@@ -1979,7 +1979,8 @@ ul#favs{display:block;margin:0 0 6px;padding:0;overflow:hidden;flex-wrap:nowrap}
 /* plus de petits libellés en capitales (« FC MOYENNE », « KG/SEM. ») : la casse normale, comme dans iOS 26 */
 :is(.stat span,.kpis span,.mealh,.ms-sec,.daynav p,.br-hi,.ob-demo-e){text-transform:none;letter-spacing:-.005em}
 :is(.stat span,.kpis span){font-size:0.8125rem}
-:is(.stat span,.kpis span,.mealh,.ms-sec)::first-letter{text-transform:uppercase}
+/* pas de ::first-letter sur un titre qui commence par une pastille : Safari glisse la pastille entre la première lettre et la suite (« À ⓘ propos ») */
+:is(.stat span,.kpis span,.mealh)::first-letter{text-transform:uppercase}
 .lg i.tgl{width:2px;height:12px;border-radius:1px;background:var(--ink);opacity:.45;vertical-align:-2px}
 #checkin.dup{display:none}
 /* moniteur du Résumé : les mesures dans la normale en pastilles cochées */

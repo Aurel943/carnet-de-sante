@@ -12,10 +12,25 @@ un `git pull` suffit pour récupérer ses changements.
   - moyen : titre, date, trois arcs avec chiffre, unité et nom ;
   - écran verrouillé (rectangulaire) : titre et les trois chiffres en texte.
   Couleurs d'Arden (corail, turquoise, bleu nuit), fond ivoire le jour et nuit bleutée en sombre.
-- `HealthSync.widgetUpdate({ day, title, e, r, s })` dans `ios/App/App/HealthSyncPlugin.swift` : l'appli écrit les
+- `HealthSync.widgetUpdate({ day, title, e, r, s, b, bt, k, bd, ac, ts, dk })` dans `ios/App/App/HealthSyncPlugin.swift` : l'appli écrit les
   chiffres du jour dans le groupe d'applis `group.com.aurel943.arden` et demande au widget de se redessiner.
-- L'appli l'appelle toute seule quand le Résumé du jour change (`widgetSoon()` dans `src/main.js`) ; le widget
-  relit aussi les chiffres toutes les 30 minutes.
+- L'appli l'appelle toute seule quand le Résumé du jour change (`widgetSoon()` dans `src/main.js`), et toutes les
+  5 minutes tant qu'elle est ouverte, après avoir relu Apple Santé (la synchro manuelle reste : tirer vers le bas,
+  capsule Santé).
+
+## Mise à jour toutes les 5 minutes, appli fermée
+
+iOS ne laisse pas une appli web tourner en arrière-plan : c'est le widget qui se recalcule seul. L'appli lui envoie
+aussi `k` (mangé), `bd` (métabolisme de base sur 24 h), `ac` (calories actives), `ts` (heure) et `dk` (jour) ; le
+widget prépare une étape toutes les 5 minutes pendant une heure, avec le bilan :
+mangé − (base × part de la journée écoulée + calories actives). Les calories actives sont relues dans Apple Santé
+à chaque rechargement du widget (environ tous les quarts d'heure, selon le budget qu'iOS lui accorde ; seulement
+iPhone déverrouillé, les données de santé étant chiffrées sinon). Après minuit, sans réouverture d'Arden : titre
+« Nouvelle journée », jauges vides, bilan reparti de zéro. Les jauges, elles, ne bougent qu'à l'ouverture d'Arden.
+
+Le widget a pour cela l'autorisation HealthKit (`ios/App/ArdenWidgetExtension.entitlements`) et la phrase
+`NSHealthShareUsageDescription` dans `ios/App/ArdenWidget/Info.plist`. Si Xcode signale que le profil de signature
+ne contient pas HealthKit : cible **ArdenWidget** → *Signing & Capabilities* → **+ Capability → HealthKit**.
 
 ## Si la cible était à recréer (nouveau projet)
 

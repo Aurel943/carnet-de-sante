@@ -97,7 +97,9 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle) ; `notifyAuthorize` /
   `notifySchedule` / `notifyCancel` (rappels locaux, tous éteints au départ, programmés par `remPlan()` dans `main.js`,
   dans la voix d'Arden : une invitation, jamais un reproche) ; `printHtml` (résumé pour le médecin) ; `widgetUpdate`
-  (chiffres du widget, cible `ArdenWidget`, code dans `ios/App/ArdenWidget/`, voir `docs/WIDGET.md`). Toute méthode native
+  (chiffres du widget, cible `ArdenWidget`, code dans `ios/App/ArdenWidget/`, voir `docs/WIDGET.md` : le widget recalcule
+  seul son bilan calorique toutes les 5 min et relit les calories actives d'Apple Santé ; appli ouverte, `hkSync` + `widgetSoon`
+  toutes les 5 min, synchro manuelle gardée). Toute méthode native
   ajoutée doit aussi exister dans `src/healthkit-mock.js` (simulateur, tests `?ios=1`) ; le Swift n'est pas compilable
   ici : le relire avec soin et le signaler au propriétaire, qui le teste dans Xcode.
 - Navigation (comme sur iPhone) : un onglet rouvert depuis une autre partie de l'appli repart de son

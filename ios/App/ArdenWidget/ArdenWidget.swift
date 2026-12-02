@@ -1,11 +1,17 @@
 import WidgetKit
 import SwiftUI
+import HealthKit
 
 // Widget d'Arden : les trois jauges du jour (Dépense, Énergie, Sommeil) en arcs ouverts de 270°,
 // avec le titre du jour. Écran d'accueil (petit et moyen) et écran verrouillé (rectangulaire).
 //
 // Cible « ArdenWidget » (voir docs/WIDGET.md). L'appli écrit les chiffres du jour dans le
 // groupe d'applis partagé (HealthSync.widgetUpdate), le widget les relit ici.
+//
+// Toutes les 5 minutes, même appli fermée, le widget recalcule seul le bilan calorique :
+// mangé (envoyé par l'appli) − dépensé (métabolisme de base au prorata de l'heure + calories actives,
+// relues dans Apple Santé quand l'iPhone est déverrouillé). Les jauges, elles, viennent de l'appli :
+// elles se mettent à jour à l'ouverture d'Arden (et toutes les 5 min tant qu'elle est ouverte).
 
 private let appGroup = "group.com.aurel943.arden"
 
@@ -16,18 +22,89 @@ struct DayGauges: TimelineEntry {
     let e: Int?
     let r: Int?
     let s: Int?
-    /// bilan calorique du moment (mangé − dépensé), et l'heure à laquelle l'appli l'a calculé
+    /// bilan calorique (mangé − dépensé) et l'heure à laquelle il est calculé
     var b: Int? = nil
     var bt: String = ""
 }
 
-private func readGauges() -> DayGauges {
+/// Ce que l'appli a envoyé (groupe d'applis partagé).
+private struct Stored {
+    var day = "", title = "", dk = "", bt = ""
+    var e: Int?, r: Int?, s: Int?, b: Int?
+    var k: Int?, bd: Int?, ac: Int?
+}
+
+private func readStored() -> Stored {
     let d = UserDefaults(suiteName: appGroup)
     func n(_ k: String) -> Int? { d?.object(forKey: k) as? Int }
-    return DayGauges(date: Date(),
-                     day: d?.string(forKey: "day") ?? "",
-                     title: d?.string(forKey: "title") ?? "Ouvre Arden",
-                     e: n("e"), r: n("r"), s: n("s"), b: n("b"), bt: d?.string(forKey: "bt") ?? "")
+    var o = Stored()
+    o.day = d?.string(forKey: "day") ?? ""
+    o.title = d?.string(forKey: "title") ?? ""
+    o.dk = d?.string(forKey: "dk") ?? ""
+    o.bt = d?.string(forKey: "bt") ?? ""
+    o.e = n("e"); o.r = n("r"); o.s = n("s"); o.b = n("b")
+    o.k = n("k"); o.bd = n("bd"); o.ac = n("ac")
+    return o
+}
+
+private func dayKey(_ t: Date) -> String {
+    let c = Calendar.current.dateComponents([.year, .month, .day], from: t)
+    return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+}
+
+private func hhmm(_ t: Date) -> String {
+    let c = Calendar.current.dateComponents([.hour, .minute], from: t)
+    return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+}
+
+/// L'état du widget à l'heure `t`. Un nouveau jour (après minuit, appli pas encore rouverte) : jauges vides,
+/// bilan reparti de zéro (rien de mangé, base au prorata depuis minuit).
+private func entry(_ o: Stored, at t: Date, activeNow: Double?) -> DayGauges {
+    let same = o.dk.isEmpty || o.dk == dayKey(t)
+    var b = o.b, bt = o.bt
+    if let bd = o.bd {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: t)
+        let minutes = Double((c.hour ?? 0) * 60 + (c.minute ?? 0))
+        var active = same ? Double(o.ac ?? 0) : 0
+        if let a = activeNow, Calendar.current.isDate(t, inSameDayAs: Date()) { active = max(active, a) }
+        let eaten = same ? Double(o.k ?? 0) : 0
+        b = Int(((eaten - (Double(bd) * minutes / 1440 + active)) / 10).rounded()) * 10
+        bt = hhmm(t)
+    }
+    return DayGauges(date: t,
+                     day: same ? o.day : "",
+                     title: o.title.isEmpty ? "Ouvre Arden" : same ? o.title : "Nouvelle journée",
+                     e: same ? o.e : nil, r: same ? o.r : nil, s: same ? o.s : nil,
+                     b: b, bt: bt)
+}
+
+/// Calories actives depuis minuit, lues dans Apple Santé (lecture seule). nil si Apple Santé ne répond pas
+/// (iPhone verrouillé : les données de santé sont chiffrées) ; le widget garde alors le chiffre de l'appli.
+private func readActiveToday(_ done: @escaping (Double?) -> Void) {
+    guard HKHealthStore.isHealthDataAvailable(),
+          let type = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned) else { done(nil); return }
+    let store = HKHealthStore()
+    let once = Once()
+    let finish: (Double?) -> Void = { v in once.run { done(v) } }
+    let now = Date()
+    let pred = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: now), end: now, options: .strictStartDate)
+    let q = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: pred, options: .cumulativeSum) { _, stats, _ in
+        _ = store // garde le magasin en vie jusqu'à la réponse
+        finish(stats?.sumQuantity()?.doubleValue(for: .kilocalorie()))
+    }
+    store.execute(q)
+    // une réponse qui tarde ne bloque pas le widget
+    DispatchQueue.global().asyncAfter(deadline: .now() + 4) { finish(nil) }
+}
+
+/// Exécute une seule fois (la réponse d'Apple Santé ou le délai d'attente, le premier arrivé).
+private final class Once: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func run(_ f: () -> Void) {
+        lock.lock(); let first = !done; done = true; lock.unlock()
+        if first { f() }
+    }
 }
 
 struct Provider: TimelineProvider {
@@ -35,11 +112,17 @@ struct Provider: TimelineProvider {
         DayGauges(date: Date(), day: "", title: "Journée de force", e: 68, r: 84, s: 91, b: -420, bt: "14:05")
     }
     func getSnapshot(in context: Context, completion: @escaping (DayGauges) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : readGauges())
+        if context.isPreview { completion(placeholder(in: context)); return }
+        readActiveToday { a in completion(entry(readStored(), at: Date(), activeNow: a)) }
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<DayGauges>) -> Void) {
-        // L'appli demande une mise à jour à chaque changement ; sinon, relecture toutes les 30 min.
-        completion(Timeline(entries: [readGauges()], policy: .after(Date().addingTimeInterval(1800))))
+        // Une étape toutes les 5 minutes pendant une heure (le bilan avance avec l'heure), et une nouvelle lecture
+        // d'Apple Santé dans 15 min (iOS peut l'espacer davantage, selon son budget de mises à jour).
+        readActiveToday { a in
+            let o = readStored(), now = Date()
+            let entries = (0..<12).map { i in entry(o, at: now.addingTimeInterval(Double(i) * 300), activeNow: a) }
+            completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(900))))
+        }
     }
 }
 

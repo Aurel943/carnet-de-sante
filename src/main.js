@@ -94,10 +94,12 @@ let remT=0,remLast='';
 /* widget de l'appli iOS : les trois jauges et le titre du jour, envoyés quand ils changent */
 let wgT=0,wgLast='';
 /* + le bilan calorique du moment (mangé − dépensé, même sans repas noté), dès que la dépense est connue (profil) ;
-   arrondi à 10 kcal, avec l'heure du calcul (le widget ne le recalcule pas seul) */
+   arrondi à 10 kcal, avec l'heure du calcul. Le widget le recalcule ensuite seul toutes les 5 min, appli fermée :
+   d'où ce qu'il lui faut (k : mangé, bd : métabolisme de base sur 24 h, ac : calories actives, ts : heure, dk : jour). */
 function widgetSoon(){if(!hasHealthKit())return;clearTimeout(wgT);wgT=setTimeout(()=>{const d=today(),st=dayStory(d),rc=recovery(d),sl=sleepScore(d),ef=effortOf(d),x=burnOf(d),it=dayIt(d),
   b=x?Math.round((it.reduce((a,y)=>a+kcalOf(y),0)-x.total)/10)*10:undefined,n=new Date(),
-  o={day:dLong(d),title:st.t,e:ef??undefined,r:rc?rc.s:undefined,s:sl?sl.s:undefined,b,bt:b==null?'':hm(n.getHours()*60+n.getMinutes())},k=JSON.stringify({...o,bt:''});if(k===wgLast)return;wgLast=k;widgetUpdate(o)},800)}
+  o={day:dLong(d),title:st.t,e:ef??undefined,r:rc?rc.s:undefined,s:sl?sl.s:undefined,b,bt:b==null?'':hm(n.getHours()*60+n.getMinutes()),
+   dk:d,k:Math.round(it.reduce((a,y)=>a+kcalOf(y),0)),bd:x&&x.fr>0?Math.round(x.basal/x.fr):undefined,ac:x?Math.round(x.active):undefined,ts:Math.floor(n.getTime()/1000)},k=JSON.stringify({...o,bt:'',ts:0});if(k===wgLast)return;wgLast=k;widgetUpdate(o)},800)}
 function remSoon(){clearTimeout(remT);remT=setTimeout(scheduleRem,1200)}
 function remPlan(){const R=S.set.rem||{},out=[],now=Date.now(),t=today();
  const at=(d,min)=>new Date(d+'T00:00').getTime()/1000+min*60,add=(id,d,min,title,body)=>{const a=at(d,min);if(a*1000>now+60e3)out.push({id,at:a,title,body})};
@@ -1463,7 +1465,11 @@ function setupHK(){
  /* avant la demande d'Apple : ce qui sera lu, pourquoi, et que rien n'est écrit ni envoyé */
  ch.insertAdjacentHTML('afterend','<p class="mute small ob-hk">Apple va te demander quelles données partager. Arden les lit seulement pour calculer tes scores : il n\'écrit rien dans Santé et rien ne quitte ton iPhone. Tu peux changer d\'avis dans Réglages → Santé.</p>');
  $('#hkpanel').hidden=false;$('#impt').textContent="Importer un fichier d'export (facultatif)";$('#hkmsg').after($('#hstat'));
- addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.health.src==='hk'&&!S.set.demo&&Date.now()-(S.health.sync||0)>6e4)hkSync({quiet:true})})}
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.health.src==='hk'&&!S.set.demo&&Date.now()-(S.health.sync||0)>6e4)hkSync({quiet:true})});
+ /* appli ouverte : Apple Santé relu toutes les 5 min (sans bandeau), et le widget mis à jour avec ; la synchro
+    manuelle (tirer vers le bas, capsule Santé) reste là pour l'avoir tout de suite */
+ setInterval(async()=>{if(document.visibilityState!=='visible')return;
+  if(S.health.src==='hk'&&!S.set.demo&&!hkBusy&&Date.now()-(S.health.sync||0)>27e4)await hkSync({quiet:true});widgetSoon()},3e5)}
 
 /* ---------- feuilles modales (comme iOS) : séance, aliment ---------- */
 let msKind='',foodMeal='';
