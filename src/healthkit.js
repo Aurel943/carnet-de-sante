@@ -85,3 +85,5 @@ export async function widgetUpdate(o){try{await api().widgetUpdate(o)}catch(e){/
 /** Détection native d'un entraînement en cours, appli fermée : allumée (`on`), séance Arden en cours (`cur`),
     « Pas maintenant » jusqu'à (`no`, secondes depuis 1970). Sans effet si le module natif est plus ancien. */
 export async function watchConfig(o){try{await api().watchConfig(o)}catch(e){/* module natif plus ancien */}}
+/** État de la détection native (Réglages → Rappels) : { bg, wake, why, notif } ; null si le module natif est plus ancien. */
+export async function watchStatus(){try{return await api().watchStatus()}catch(e){return null}}

@@ -7,7 +7,7 @@ import {BASE_EX,SPORTS,MEALS,WT,MG,SCALES,MEAS,ZC,ZN,IC,DEF} from './constants.j
 import {readHealth} from './health-import.js';
 import {loadCiqual,searchFoods,forGrams,lookupOFF,validCode,startScanner,foodFam,thumbOf,pkGrams} from './foods.js';
 import {demoHealthXML,demoManual,DEMO_PROFILE} from './demo.js';
-import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth,hasNotify,notifyAuthorize,notifySchedule,printNative,widgetUpdate,watchConfig} from './healthkit.js';
+import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth,hasNotify,notifyAuthorize,notifySchedule,printNative,widgetUpdate,watchConfig,watchStatus} from './healthkit.js';
 import {Capacitor} from '@capacitor/core';
 import {kcalOf,sum,dayIt,S,J,getDay,hLast,hKeys,X,H,done,trackProt,trackMu,GOALS,bump,upsert,LS,pend} from './etat.js';
 import {birthISO,dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W,sessWin,hrrLab,hrrVig,hrrHist,foodHints,FH_WHY} from './moteur.js';
@@ -1079,8 +1079,14 @@ function renderMed(){const t=today(),L=S.med.slice().sort((a,b)=>b.date.localeCo
 const SK={'s-height':'height','s-prot':'prot','s-kcal':'kcal','s-steps':'steps','s-exmin':'exmin','s-water':'water','s-goalw':'goalw','s-rest':'rest','s-rmin':'rmin','s-rmax':'rmax','s-inc':'inc'};
 /* choix du sommeil de base : 5 h à 10 h par quarts d'heure */
 function sleepOpts(e,v){const L=[];for(let m=300;m<=600;m+=15)L.push(m);if(!L.includes(v))L.push(v),L.sort((x,y)=>x-y);if(e.options.length!==L.length||![...e.options].every((o,i)=>+o.value===L[i]))e.innerHTML=L.map(m=>`<option value="${m}">${m%60?fmtSl(m):m/60+' h'}</option>`).join('')}
-function renderSettings(){const a=document.activeElement;
- {const R=S.set.rem||{},ok=hasNotify();$$('#remset input').forEach(i=>{i.checked=i.dataset.r==='live'?R.live!==false:!!R[i.dataset.r];i.disabled=!ok});$('#remf').textContent=ok?'Des rappels doux, un seul à la fois, jamais insistants. Tout est éteint au départ : allume seulement ce qui t\'aide.':'Les rappels arrivent sur l\'iPhone, avec l\'appli Arden : dans le navigateur, ils ne peuvent pas être programmés.'}
+/* état de la détection native, pour comprendre sur l'iPhone ce qui bloque (notifications, réveil par Apple Santé) */
+async function liveStatus(){const e=$('#livestat');if(!hasNotify()){e.hidden=true;return}const st=await watchStatus();if(!st){e.hidden=true;return}
+ const w=num(st.wake),when=w?new Date(w*1000).toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+ e.textContent='Détection : '+[st.notif==='denied'?'notifications refusées (Réglages de l\'iPhone → Notifications → Arden)':st.notif==='ok'?'notifications autorisées':'notifications pas encore demandées',
+  st.bg==='ok'?'réveil par Apple Santé actif':st.bg?'réveil par Apple Santé refusé : '+st.bg:'réveil par Apple Santé pas encore activé (rouvre l\'appli)',
+  w?`dernier réveil ${when} : ${st.why}`:'pas encore réveillée par Apple Santé'].join(' · ')+'.';e.hidden=false}
+function renderSettings(){const a=document.activeElement;liveStatus();
+ {const R=S.set.rem||{},ok=hasNotify();$$('#remset input').forEach(i=>{i.checked=i.dataset.r==='live'?R.live!==false:!!R[i.dataset.r];i.disabled=!ok});$('#remf').textContent=ok?'Des rappels doux, un seul à la fois, jamais insistants. Seuls les entraînements de ta montre sont signalés d\'emblée ; le reste, allume-le si ça t\'aide.':'Les rappels arrivent sur l\'iPhone, avec l\'appli Arden : dans le navigateur, ils ne peuvent pas être programmés.'}
  for(const id in SK){const e=$('#'+id);if(a!==e){const raw=S.set[SK[id]];e.value=has(raw)?f2(num(raw)/(id==='s-water'?1000:1)):''}}
  /* date de naissance complète (une ancienne année seule laisse le champ vide, avec une invite à la compléter) */
  {const e=$('#s-birth');if(a!==e)e.value=birthISO()||'';e.max=addD(today(),-3650);$('#s-birthf').hidden=!(num(S.set.birth)>1900&&!birthISO())}
@@ -1323,7 +1329,7 @@ $('#s-birth').addEventListener('change',ev=>{const v=ev.target.value;if(!v){S.se
 $('#remset').addEventListener('change',async ev=>{const i=ev.target,k=i.dataset.r;if(!k)return;
  /* la première fois, iOS demande l'autorisation ; refusée, on le dit simplement */
  if(i.checked){let ok=false;try{ok=await notifyAuthorize()}catch(e){ok=false}if(!ok){i.checked=false;return toast('Pour recevoir les rappels, autorise les notifications d\'Arden dans Réglages → Notifications.')}}
- const R=S.set.rem||(S.set.rem={});R[k]=i.checked;put.set();if(k==='live'){liveCfg();return toast(i.checked?'Détection activée':'Détection désactivée')}remLast=remLast||'-';scheduleRem();toast(i.checked?'Rappel activé':'Rappel désactivé')});
+ const R=S.set.rem||(S.set.rem={});R[k]=i.checked;put.set();if(k==='live'){liveCfg();return toast(i.checked?'Entraînements de ta montre : notifications activées':'Entraînements de ta montre : notifications coupées')}remLast=remLast||'-';scheduleRem();toast(i.checked?'Rappel activé':'Rappel désactivé')});
 $('#s-wake').addEventListener('change',ev=>{S.set.wake=ev.target.value||'';put.set();renderSettings()});
 $('#s-sleep').addEventListener('change',ev=>{const v=Math.round(num(ev.target.value));if(v>=240){S.set.sleep=v;put.set()}renderSettings()});
 for(const id in SK)$('#'+id).addEventListener('change',ev=>{const key=SK[id];if(['goalw','height'].includes(key)&&ev.target.value.trim()===''){S.set[key]='';put.set();return renderSettings()}let v=num(ev.target.value);/* l'eau se règle en litres (2,5) ; un nombre en millilitres (2500) est accepté aussi */if(key==='water'&&v>0&&v<=20)v=Math.round(v*1000);if(v>0){S.set[key]=v;if(S.set.rmin>S.set.rmax)S.set.rmax=S.set.rmin;put.set()}renderSettings()});
