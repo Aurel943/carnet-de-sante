@@ -176,6 +176,9 @@ try {
       await page.click('.tplus'); await page.click('#sheet [data-q="med"]');
       await page.waitForSelector('[data-sub="dossier"]:not([hidden])');
       expect(await page.isHidden('#hub'), 'un raccourci vers une sous-page de Plus doit l\'ouvrir directement');
+      /* … avec la feuille d'ajout ouverte par-dessus */
+      await page.waitForSelector('#msheet:not([hidden]) #medf', { timeout: 3000 }).catch(() => { throw new Error('Noter → Rendez-vous doit ouvrir sa feuille'); });
+      await page.click('#msl'); await page.waitForSelector('#msheet', { state: 'hidden' });
     });
 
     await step('âge de forme : un âge, sa confiance, ce qui joue ; carte dans Tendances', async () => {
@@ -258,7 +261,7 @@ try {
       await page.click('#hub [data-s="reglages"]');
       await page.waitForSelector('[data-sub="reglages"]:not([hidden])');
       const groups = await page.$$eval('[data-sub="reglages"] .sgh', (a) => a.map((x) => x.textContent.trim()));
-      expect(groups.join('|') === 'Tes données|Ton objectif|Ton profil|Objectifs du jour|Nutrition|Musculation|Check-in|Avancé', 'groupes : ' + groups.join(', '));
+      expect(groups.join('|') === 'Tes données|Ton objectif|Ton profil|Objectifs du jour|Rappels|Nutrition|Musculation|Check-in|Avancé|Arden', 'groupes : ' + groups.join(', '));
       await page.fill('#s-prot', '150'); await page.press('#s-prot', 'Tab');
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('carnet-muscu-v1') || '{}').set?.prot === 150, null, { timeout: 2000 }).catch(() => { throw new Error('objectif de protéines non gardé'); });
       const n = await page.$$eval('#taglist .schip', (a) => a.length);
