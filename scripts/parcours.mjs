@@ -88,6 +88,7 @@ try {
       expect(await page.isVisible('#appbar .abdate'), 'barre du haut sans la date');
       expect((await page.$$('#vitals .vit')).length >= 4, 'moniteur de santé : tuiles manquantes');
       expect(await page.isVisible('#bal .balc'), 'pas de bilan dépensé / mangé');
+      expect(await page.evaluate(() => document.querySelector('#vitals').getBoundingClientRect().top < document.querySelector('#sh-bal').getBoundingClientRect().top), 'le moniteur de santé doit être au-dessus de la nutrition');
       expect((await page.$$('#chrono .ev')).length >= 1, 'chronologie vide');
     });
 
@@ -100,6 +101,30 @@ try {
         expect(!(await page.isVisible('#v-recuperation')), `la tuile ${k} a ouvert Énergie`);
         await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
       }
+    });
+
+    await step('accueil personnalisable : masquer, déplacer, revenir à l\'ordre d\'origine (gardé après rechargement)', async () => {
+      const top = (s) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, s);
+      await page.click('#homecus [data-act="homeopen"]');
+      await page.waitForSelector('#msheet:not([hidden]) #homeed .hrow');
+      await page.click('#homeed .hmrow:has([data-hk="nut"]) .chk');
+      expect(!(await visible(page, '#bal')), 'la nutrition masquée doit disparaître du Résumé');
+      /* glisser le moniteur de deux crans vers le bas par sa poignée */
+      const g = await (await page.$('#homeed .hgrip[data-k="vit"]')).boundingBox(), rh = (await (await page.$('#homeed .hmrow')).boundingBox()).height;
+      await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down();
+      for (let i = 1; i <= 10; i++) await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + rh * 2.1 * i / 10);
+      await page.mouse.up();
+      const order = await page.$$eval('#homeed .hmrow', (a) => a.map((x) => x.dataset.k));
+      expect(order.indexOf('vit') === order.indexOf('wkc') + 1, 'ordre après glisser-déposer : ' + order.join(', '));
+      expect(await top('#vitals') > await top('#wkc'), 'le moniteur descendu doit passer après « Ta semaine »');
+      await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
+      await page.reload(); await settle(page); await page.waitForSelector('#vitals .vit');
+      expect(!(await visible(page, '#bal')), 'le choix doit rester après rechargement');
+      await page.click('#homecus [data-act="homeopen"]');
+      await page.click('#homeed [data-act="homereset"]');
+      await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
+      expect(await visible(page, '#bal'), 'la nutrition doit revenir');
+      expect(await top('#vitals') < await top('#sh-bal'), 'ordre d\'origine : moniteur au-dessus de la nutrition');
     });
 
     await step('barre d\'onglets : Résumé, Dépense, Énergie, Sommeil, Plus (l\'ordre des jauges)', async () => {

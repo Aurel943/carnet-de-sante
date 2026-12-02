@@ -88,7 +88,7 @@ export const stIco=k=>ICO[k]?`<svg class="sti ${k}" viewBox="0 0 24 24" aria-hid
 const BY=[
  [/récupération cardiaque|^récupération$/i,'recov'],[/VFC|variabilit/i,'hrv'],[/baisse de FC/i,'moon'],[/FC (au |de )?repos/i,'heart'],
  [/FC nocturne|FC la plus basse|FC moyenne|fréquence cardiaque|FC max|^FC\b/i,'pulse'],[/zones? cardiaque/i,'zones'],
- [/moniteur|signes vitaux|bilan santé/i,'cross'],[/respirat/i,'lungs'],[/SpO|saturation|oxygène/i,'drop'],[/températ/i,'thermo'],
+ [/moniteur|signes vitaux|bilan santé/i,'cross'],[/check-in|ressenti/i,'smile'],[/respirat/i,'lungs'],[/SpO|saturation|oxygène/i,'drop'],[/températ/i,'thermo'],
  [/stress/i,'stress'],[/VO2/i,'wind'],[/âge de forme/i,'arc'],
  [/phases|récupératrice|profond|paradoxal/i,'layers'],[/régularit|horaires|endormissement|chronologie|historique/i,'clock'],[/continuité/i,'wave'],[/réveils/i,'moon'],
  [/nuit|sommeil|durée/i,'moon'],[/efficacit/i,'target'],[/dépense|besoins caloriques|calories/i,'flame'],[/énergie/i,'bolt'],[/charge/i,'load'],

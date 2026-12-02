@@ -51,7 +51,7 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
 - Barre d'onglets sur iPhone, dans l'ordre des jauges : Résumé · Dépense · Énergie · Sommeil · Plus (+ le bouton
   Noter). Nutrition et Tendances n'ont pas d'onglet : elles s'ouvrent depuis le Résumé (carte Nutrition, carte
   « Ta semaine ») ou depuis Plus, l'onglet d'origine reste allumé et « ‹ » y ramène. La nutrition reste mise en avant
-  (carte en tête du Résumé, « Repas » en premier dans Noter).
+  (carte sur le Résumé juste après le moniteur de santé, « Repas » en premier dans Noter).
 - Noter (bouton +) : quatre gestes du quotidien en tuiles (Repas, Séance, Check-in, Poids), puis « Plus rarement »
   en liste (Mensurations, Rendez-vous médical). N'y ajouter que ce qui n'existe nulle part ailleurs : pas de doublon
   avec les pages (scan dans Repas, eau dans Hydratation, synchro dans la capsule Santé, respiration sur Énergie).

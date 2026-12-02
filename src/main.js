@@ -302,6 +302,39 @@ function chronoHTML(d){const h=H(d),T=dayTrain(d),D=S.days[d]||{},it=D.items||[]
 
 /* ---------- aujourd'hui ---------- */
 const waterLv={};
+/* ---------- Résumé personnalisable : sections affichées ou masquées, et leur ordre (sur iPhone) ----------
+   Le haut (jauges, plan du jour) et les cartes de circonstance (rituel, séance de la montre) restent en tête. */
+const HOME=[['nightc','Ta nuit',()=>[$('#nightc')],()=>S.set.goal==='sommeil'],['upn','Rendez-vous',()=>[$('#upn')]],
+ ['vit','Moniteur de santé',()=>[$('#sh-vit'),$('#vitals')]],['nut','Nutrition',()=>[$('#sh-bal'),$('#bal'),$('#tiles')]],
+ ['wtc','Ton poids',()=>[$('#wtc')],()=>S.set.goal==='poids'],['wkc','Ta semaine',()=>[$('#wkc')]],
+ ['day','Ta journée',()=>{const p=$('#v-aujourdhui>.dayp');return[p.previousElementSibling,p]}],['chr','Chronologie',()=>[$('#sh-chr'),$('#chrono')]],['ci','Check-in',()=>[$('#checkin')]]];
+const HIC={nightc:'moon',upn:'calendar',vit:'cross',nut:'plate',wtc:'scale',wkc:'trend',day:'sun',chr:'clock',ci:'smile'};
+const homeSet=()=>S.set.home||(S.set.home={o:[],h:{}});
+function homeOrder(){const o=(S.set.home||{}).o||[],ks=HOME.map(x=>x[0]);return [...o.filter(k=>ks.includes(k)),...ks.filter(k=>!o.includes(k))].map(k=>HOME.find(x=>x[0]===k))}
+function applyHome(){const hd=(S.set.home||{}).h||{};homeOrder().forEach(([k,,els],i)=>els().forEach((e,j)=>{if(!e)return;e.style.setProperty('--o',10+i*10+j);e.classList.toggle('hh',!!hd[k])}))}
+function renderHome(){const hd=homeSet().h,L=homeOrder().filter(x=>!x[3]||x[3]());
+ $('#homeed').innerHTML=`<p class="vd">Choisis ce qui s'affiche sur ton Résumé. Pour changer l'ordre, fais glisser une section par sa poignée. Les jauges et ton plan du jour restent toujours en haut.</p>
+  <div class="panel homel">${L.map(([k,l])=>`<div class="hmrow${hd[k]?' off':''}" data-k="${k}">${pill(HIC[k])}<span class="hl">${l}</span><label class="chk"><input type="checkbox" data-hk="${k}" aria-label="Afficher ${l}"${hd[k]?'':' checked'}></label><button type="button" class="hgrip" data-k="${k}" aria-label="Déplacer ${l} (flèches haut et bas)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button></div>`).join('')}</div>
+  <button type="button" class="btn small homerst" data-act="homereset">Revenir à l'ordre d'origine</button>`}
+/* nouvel ordre des sections visibles : les sections propres à un autre objectif gardent leur place */
+function homeSave(vis){const all=homeOrder().map(x=>x[0]),shown=homeOrder().filter(x=>!x[3]||x[3]()).map(x=>x[0]);let i=0;
+ homeSet().o=all.map(k=>shown.includes(k)?vis[i++]:k);put.set();applyHome()}
+/* glisser-déposer par la poignée, comme les listes d'iOS : la ligne suit le doigt, les autres s'écartent */
+{let dr=null;const ed=$('#homeed');
+ ed.addEventListener('pointerdown',e=>{const g=e.target.closest('.hgrip');if(!g||e.button>0)return;e.preventDefault();
+  const row=g.closest('.hmrow'),rows=[...ed.querySelectorAll('.hmrow')],from=rows.indexOf(row),h=row.offsetHeight;
+  dr={row,rows,from,to:from,h,y0:e.clientY,id:e.pointerId};g.setPointerCapture(e.pointerId);row.classList.add('drag');ed.classList.add('dragging');buzz('light')});
+ ed.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const {row,rows,from,h}=dr,dy=clamp(e.clientY-dr.y0,-from*h-h/2,(rows.length-1-from)*h+h/2);
+  row.style.transform=`translateY(${dy}px)`;const to=clamp(from+Math.round(dy/h),0,rows.length-1);
+  if(to!==dr.to){dr.to=to;buzz('light');rows.forEach((r,i)=>{if(r!==row)r.style.transform=i>from&&i<=to?`translateY(${-h}px)`:i<from&&i>=to?`translateY(${h}px)`:''})}});
+ const end=e=>{if(!dr||e.pointerId!==dr.id)return;const {rows,from,to}=dr;dr=null;ed.classList.remove('dragging');
+  const ks=rows.map(r=>r.dataset.k);if(to!==from){const [k]=ks.splice(from,1);ks.splice(to,0,k);homeSave(ks)}renderHome()};
+ ed.addEventListener('pointerup',end);ed.addEventListener('pointercancel',end);
+ /* au clavier (et VoiceOver) : flèches haut et bas sur la poignée */
+ ed.addEventListener('keydown',e=>{const g=e.target.closest('.hgrip');if(!g||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
+  const ks=[...ed.querySelectorAll('.hmrow')].map(r=>r.dataset.k),i=ks.indexOf(g.dataset.k),j=i+(e.key==='ArrowUp'?-1:1);if(j<0||j>=ks.length)return;
+  [ks[i],ks[j]]=[ks[j],ks[i]];homeSave(ks);renderHome();$(`#homeed .hgrip[data-k="${g.dataset.k}"]`).focus()})}
+$('#homeed').addEventListener('change',ev=>{const k=ev.target.dataset.hk;if(!k)return;const h=homeSet().h;if(ev.target.checked)delete h[k];else h[k]=1;buzz('light');put.set();applyHome();renderHome()});
 function renderToday(){const d=S.day,h=H(d),D=S.days[d]||{},it=D.items||[],T=dayTrain(d),set=S.set;
  const rc=recovery(d),sl=sleepScore(d),ef=effortOf(d),tg=effTarget(rc&&rc.s);
  $('#g3').innerHTML=gauge(tg&&ef==null?0:ef,'var(--eff)','Dépense',effSub(d,ef,tg),'effort','/100',false,tg)+gauge(rc&&rc.s,'var(--rec)','Énergie',rc?recLab(rc.s)[0]:(calib(d)<7&&hKeys().length?`calibrage ${calib(d)}/7 nuits`:'en attente de données'),'recuperation')+gauge(sl&&sl.s,'var(--slp)','Sommeil',h.sl?fmtSl(h.sl):'pas de nuit','sommeil','/100');
@@ -328,7 +361,7 @@ function renderToday(){const d=S.day,h=H(d),D=S.days[d]||{},it=D.items||[],T=day
  const mo=monitor(d),bad=mo.filter(x=>x.warn);
  $('#monmini').innerHTML=mo.length?`<div class="mm" data-go="recuperation"><div><div class="eyebrow">Moniteur de santé</div><b style="font-size:1.0625rem">${bad.length?`${bad.length} ${bad.length>1?'signaux':'signal'} inhabituel${bad.length>1?'s':''} : ${bad.map(x=>x.l).join(', ')}`:'Tous tes signes vitaux sont dans ta normale'}</b></div><div class="dots" style="margin-left:auto">${mo.map(x=>`<i style="--c:${x.col}" data-tip="${esc(x.l+' : '+monFmt(x,x.v)+(x.k==='tp'?` (${f2(x.v)} °C mesurés)`:'')+'\n'+x.lab)}"></i>`).join('')}</div></div>`:'<div class="eyebrow">Moniteur de santé</div><p class="mute small" style="margin:4px 0 0">Il faut au moins 7 nuits importées pour établir ta normale.</p>';
  $('#upn').innerHTML=upNextHTML();$('#wkask').innerHTML=wkaskSlot(d);if(S.cur&&!S.cur.edit&&curWatchEnd())setTimeout(()=>{const w=curWatchEnd();if(w)watchFinish(w)},0);
- $('#bal').innerHTML=balHTML(d);$('#nightc').innerHTML=S.set.goal==='sommeil'?nightHTML(d):'';$('#wtc').innerHTML=S.set.goal==='poids'?weightHTML(d):'';$('#wkc').innerHTML=$('#ritual .wkr')?'':weekCardHTML(d);$('#sh-bal').hidden=!$('#bal').innerHTML;$('#vitals').innerHTML=vitalsHTML(d);$('#sh-vit').hidden=!$('#vitals').innerHTML;
+ applyHome();$('#bal').innerHTML=balHTML(d);$('#nightc').innerHTML=S.set.goal==='sommeil'?nightHTML(d):'';$('#wtc').innerHTML=S.set.goal==='poids'?weightHTML(d):'';$('#wkc').innerHTML=$('#ritual .wkr')?'':weekCardHTML(d);$('#sh-bal').hidden=!$('#bal').innerHTML;$('#vitals').innerHTML=vitalsHTML(d);$('#sh-vit').hidden=!$('#vitals').innerHTML;
  $('#chrono').innerHTML=chronoHTML(d);
  renderCheckin()}
 /* Repères des jours sur les courbes : étiquettes du check-in (alcool, malade…), séances, nuits courtes (night) */
@@ -1038,6 +1071,8 @@ document.addEventListener('click',ev=>{unlockAudio();
  case'briefopen':return showBrief();
  case'dpick':if(b.closest('#wk')&&!S.set.hintWk&&matchMedia('(pointer:coarse)').matches){S.set.hintWk=1;put.set();setTimeout(()=>toast('Astuce : appuie longuement sur un jour pour voir ses chiffres.'),500)}return pageTo(b.dataset.d);
  case'msclose':return closeSheet();
+ case'homeopen':{buzz();renderHome();return openSheet('home')}
+ case'homereset':{delete S.set.home;buzz();put.set();applyHome();renderHome();return toast('Accueil remis à l\'ordre d\'origine.')}
  case'showall':buzz();$(b.dataset.t).classList.add('all');return;
  case'demoTry':return loadDemo();
  case'ciopen':renderCheckin();return openSheet('checkin');
@@ -1311,6 +1346,7 @@ function msBar(){const t=$('#mstitle'),l=$('#msl'),r=$('#msr');l.dataset.act='ms
   if(pick&&pick.ek==null){l.textContent='Retour';l.dataset.act='pickback';l.classList.add('ms-back')}else l.textContent='Fermer'}
  else if(msKind==='checkin'){t.textContent=S.day===today()?"Check-in du jour":'Check-in du '+dShort(S.day);l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  else if(msKind==='metric'){t.textContent=(MET[metK]||{}).t||'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
+ else if(msKind==='home'){t.textContent='Personnaliser l\'accueil';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  else if(msKind==='wk'){const e=wkEntry();t.textContent=e?wkName(e):'';l.textContent='';r.innerHTML='<button type="button" class="ms-btn ms-done" data-act="msclose">OK</button>'}
  l.style.visibility=l.textContent?'':'hidden'}
 function openSheet(k){msKind=k;if(k==='seance'&&S.cur&&!S.cur.edit)setTimeout(()=>{liveStart();liveTick()},0);document.documentElement.style.setProperty('--sy',scrollY+'px');const m=$('#msheet');$$('#msheet .ms-body').forEach(b=>b.hidden=b.dataset.k!==k);msBar();m.hidden=false;document.documentElement.classList.add('ms-open');m.querySelector('.ms-body:not([hidden])').scrollTop=0}
