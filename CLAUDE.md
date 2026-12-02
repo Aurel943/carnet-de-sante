@@ -4,7 +4,10 @@
 
 Après chaque modification, sans attendre qu'on le demande :
 
-1. vérifier (`npm run lint`, `npm run build`, et les tests de parcours `npm run parcours` si l'interface a changé) ;
+1. vérifier (`npm run lint`, `npm run build`, et les tests de parcours si l'interface a changé) ;
+   pour un petit changement, seulement la partie concernée (`PARCOURS=jour npm run parcours` ; parties : jour, texte,
+   gestes, repas, seance, objectif) ; le parcours complet (`npm run parcours`, une dizaine de minutes) pour un
+   changement large ou qui touche plusieurs écrans ;
 2. committer ;
 3. fusionner dans `main` (les branches de travail éventuelles y sont fusionnées) ;
 4. pousser `main` sur GitHub (`git push origin main`), ce qui met aussi le site à jour.
