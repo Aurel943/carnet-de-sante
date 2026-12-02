@@ -346,7 +346,7 @@ try {
     await step('icônes : titres de cartes, moniteur, journal, puces et repères sur les courbes', async () => {
       await tab(page, 'recuperation');
       expect(await page.$('#v-recuperation .panel>h2 .hi'), 'pas de pastille devant les titres de cartes');
-      expect(await page.$('#mon .mr .hi') && await page.$('#mon .st .sti'), 'moniteur : pas d\'icône ou pas d\'état en symbole');
+      expect(await page.$('#mon .mr .hi') && await page.$('#mon :is(.st,.st0) .sti'), 'moniteur : pas d\'icône ou pas d\'état en symbole');
       expect(await page.$('#rccoach .pts li .sti'), 'énergie : l\'explication n\'est pas en puces à icônes');
       expect(await page.$('#fhv + .mlg span'), 'VFC : pas de légende des repères sous la courbe');
       await tab(page, 'effort');
