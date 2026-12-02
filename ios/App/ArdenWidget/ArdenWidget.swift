@@ -4,8 +4,7 @@ import SwiftUI
 // Widget d'Arden : les trois jauges du jour (Dépense, Énergie, Sommeil) en arcs ouverts de 270°,
 // avec le titre du jour. Écran d'accueil (petit et moyen) et écran verrouillé (rectangulaire).
 //
-// Ce fichier n'appartient encore à aucune cible : il sert de source à la cible « ArdenWidget »
-// à créer une fois dans Xcode (voir docs/WIDGET.md). L'appli écrit les chiffres du jour dans le
+// Cible « ArdenWidget » (voir docs/WIDGET.md). L'appli écrit les chiffres du jour dans le
 // groupe d'applis partagé (HealthSync.widgetUpdate), le widget les relit ici.
 
 private let appGroup = "group.com.aurel943.arden"
@@ -54,6 +53,8 @@ struct ArcGauge: View {
     let color: Color
     let unit: String
     var line: CGFloat = 7
+    /// taille du chiffre ; sans valeur, celle du style « title3 » (format moyen)
+    var num: CGFloat? = nil
     var body: some View {
         let p = CGFloat(min(max(Double(value ?? 0) / 100, 0), 1))
         ZStack {
@@ -66,10 +67,16 @@ struct ArcGauge: View {
                     .rotationEffect(.degrees(135))
             }
             VStack(spacing: 0) {
-                Text(value.map { String($0) } ?? "–").font(.system(.title3, design: .rounded).weight(.semibold))
-                Text(unit).font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.secondary)
+                Text(value.map { String($0) } ?? "–")
+                    .font(num.map { .system(size: $0, weight: .semibold, design: .rounded) } ?? .system(.title3, design: .rounded).weight(.semibold))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                if !unit.isEmpty {
+                    Text(unit).font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(.secondary)
+                }
             }
+            .padding(.horizontal, line + 1)
         }
+        .aspectRatio(1, contentMode: .fit)
         .padding(line / 2)
     }
 }
@@ -89,14 +96,18 @@ struct ArdenWidgetView: View {
                     .font(.caption).lineLimit(2)
             }
         case .systemSmall:
-            VStack(alignment: .leading, spacing: 6) {
-                Text(entry.title).font(.system(.subheadline).weight(.semibold)).lineLimit(2)
-                HStack(spacing: 4) {
-                    ArcGauge(value: entry.e, color: Ink.eff(dark), unit: "/100", line: 5)
-                    ArcGauge(value: entry.r, color: Ink.rec(dark), unit: "%", line: 5)
-                    ArcGauge(value: entry.s, color: Ink.slp(dark), unit: "/100", line: 5)
+            // petit format : le titre en haut, puis trois arcs égaux, chacun avec son nom dessous
+            // (le chiffre seul, sans unité : la place manque, et le nom dit déjà de quelle jauge il s'agit)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(entry.title).font(.system(size: 15, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.8)
+                Spacer(minLength: 6)
+                HStack(alignment: .top, spacing: 6) {
+                    mini(entry.e, Ink.eff(dark), "Dépense")
+                    mini(entry.r, Ink.rec(dark), "Énergie")
+                    mini(entry.s, Ink.slp(dark), "Sommeil")
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         default:
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -111,6 +122,14 @@ struct ArdenWidgetView: View {
                 }
             }
         }
+    }
+
+    private func mini(_ v: Int?, _ c: Color, _ label: String) -> some View {
+        VStack(spacing: 3) {
+            ArcGauge(value: v, color: c, unit: "", line: 4.5, num: 15)
+            Text(label).font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func labeled(_ g: ArcGauge, _ label: String) -> some View {

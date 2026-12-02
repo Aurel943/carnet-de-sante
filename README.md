@@ -26,7 +26,7 @@ Tout ce qui se note s'ouvre en feuille, **Mensurations** et **Dossier médical**
 
 **Rappels** (appli iPhone, Réglages → Rappels, tous éteints au départ) : heure du coucher (30 min avant l'heure conseillée), check-in du soir (20 h 30, s'il n'est pas fait), pesée du lundi, dossier médical (la veille d'un rendez-vous, 7 jours avant un rappel). Notifications locales programmées sur l'iPhone, sans serveur. **Heure de lever** réglable (Réglages → Objectifs du jour) ; vide, Arden prend celle de tes nuits.
 
-**Widget** (appli iPhone) : les trois jauges du jour sur l'écran d'accueil ou l'écran verrouillé. Le code est prêt ; la cible se crée une fois dans Xcode ([docs/WIDGET.md](docs/WIDGET.md)).
+**Widget** (appli iPhone) : les trois jauges du jour sur l'écran d'accueil ou l'écran verrouillé. Petit format (titre et trois arcs nommés), moyen et écran verrouillé ([docs/WIDGET.md](docs/WIDGET.md)).
 
 **Comment Arden calcule** (Plus, et Réglages → Arden) : ce que veulent dire les trois scores, l'âge de forme, la nutrition, en mots simples. Réglages → Arden propose aussi de revoir la présentation et d'écrire sur la page du projet.
 

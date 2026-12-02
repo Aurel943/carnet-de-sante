@@ -1,28 +1,24 @@
 # Widget d'Arden (écran d'accueil et écran verrouillé)
 
 Le widget montre les trois jauges du jour (Dépense, Énergie, Sommeil) en arcs de 270°, avec le titre du jour.
-Tout le code est prêt ; il reste à créer **une fois** la cible du widget dans Xcode (quelques clics, impossibles
-à faire hors de Xcode sans risquer d'abîmer le projet).
+**Installé** : la cible `ArdenWidget` fait partie du projet Xcode (dossier synchronisé `ios/App/ArdenWidget/`) ;
+un `git pull` suffit pour récupérer ses changements.
 
-## Ce qui est déjà fait
+## Comment ça marche
 
-- `ios/App/widget-source/ArdenWidget.swift` : le widget (petit, moyen, écran verrouillé rectangulaire), aux couleurs
-  d'Arden, fond ivoire le jour et nuit bleutée en sombre.
+- `ios/App/ArdenWidget/ArdenWidget.swift` : le widget, en trois formats :
+  - petit : titre du jour, trois arcs égaux avec leur nom dessous (le chiffre seul, sans unité) ;
+  - moyen : titre, date, trois arcs avec chiffre, unité et nom ;
+  - écran verrouillé (rectangulaire) : titre et les trois chiffres en texte.
+  Couleurs d'Arden (corail, turquoise, bleu nuit), fond ivoire le jour et nuit bleutée en sombre.
 - `HealthSync.widgetUpdate({ day, title, e, r, s })` dans `ios/App/App/HealthSyncPlugin.swift` : l'appli écrit les
   chiffres du jour dans le groupe d'applis `group.com.aurel943.arden` et demande au widget de se redessiner.
-- L'appli l'appelle toute seule quand le Résumé du jour change (`widgetSoon()` dans `src/main.js`).
+- L'appli l'appelle toute seule quand le Résumé du jour change (`widgetSoon()` dans `src/main.js`) ; le widget
+  relit aussi les chiffres toutes les 30 minutes.
 
-## Dans Xcode (une seule fois)
+## Si la cible était à recréer (nouveau projet)
 
-1. Ouvrir `ios/App/App.xcodeproj`.
-2. **File → New → Target… → Widget Extension**. Nom : `ArdenWidget`. Décocher « Include Live Activity » et
-   « Include Configuration App Intent ». Accepter « Activate scheme ».
-3. Xcode crée un dossier `ArdenWidget` avec des fichiers d'exemple : **supprimer les fichiers .swift** qu'il contient (Move to Trash), puis glisser
-   `ios/App/widget-source/ArdenWidget.swift` dans la cible `ArdenWidget` (cocher seulement cette cible).
-4. Cible **App** → *Signing & Capabilities* → **+ Capability → App Groups** → `+` → `group.com.aurel943.arden`.
-5. Cible **ArdenWidget** → même chose : **App Groups** → cocher `group.com.aurel943.arden`.
-6. Cible **ArdenWidget** → *General* → *Minimum Deployments* : iOS 17 (comme l'appli).
-7. Lancer l'appli sur l'iPhone, l'ouvrir une fois (elle envoie les chiffres), puis ajouter le widget « Ta journée »
-   sur l'écran d'accueil ou l'écran verrouillé.
-
-Sans ces étapes, rien ne change : l'appli continue de fonctionner, l'écriture pour le widget reste sans effet.
+1. **File → New → Target… → Widget Extension**, nom `ArdenWidget`, sans Live Activity ni Configuration App Intent.
+2. Supprimer les fichiers .swift d'exemple créés par Xcode et garder `ArdenWidget.swift` dans la cible.
+3. **App Groups** `group.com.aurel943.arden` cochés sur les deux cibles (App et ArdenWidget), même équipe de signature.
+4. Cible ArdenWidget : déploiement minimum iOS 17.
