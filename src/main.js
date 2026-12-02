@@ -120,7 +120,7 @@ function planItems(d){const out=[],P=(c,html)=>out.push([c,html]),h=H(d),D=S.day
  if(!out.length){P('var(--mind)','Fais ton <b>check-in</b> : 20 secondes pour dire comment tu te sens.');P('var(--trn)','Note ta prochaine <b>séance</b> ou ton prochain <b>repas</b>.')}
  if(S.set.goal==='sommeil')out.sort((a,b)=>(b[0]==='var(--slp)')-(a[0]==='var(--slp)'));
  return out.slice(0,4)}
-const planHTML=items=>items.map(([c,h])=>`<li style="--c:${c}">${ARC}<span>${h}</span></li>`).join('');
+const planHTML=items=>items.map(([c,h,cl])=>`<li style="--c:${c}"${cl?` class="${cl}"`:''}>${ARC}<span>${h}</span></li>`).join('');
 /* Action principale du moment, puis les autres en capsules grises. */
 /* temps écoulé d'une séance en cours : les éléments [data-since] avancent tout seuls (sans redessiner la page) */
 const sinceTxt=t=>{const m=Math.max(0,Math.floor((Date.now()-(t||Date.now()))/6e4));return m<1?'à l\'instant':m<60?m+' min':`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`};
@@ -166,7 +166,7 @@ function renderDayNav(){const d=S.day,v0=cur(),rel=d===today()?"Aujourd'hui":d==
  story=dayStory(d);
  if(VT[v0]){$('#dtitle').textContent=VT[v0];$('#dsub').textContent=rel||dLong(d)}
  else{$('#dtitle').textContent=story.t;$('#dsub').textContent=rel?`${rel} · ${dLong(d)}`:dLong(d)}
- $('#dlede').innerHTML=!dayv?'':v0==='aujourdhui'?esc(story.l):esc(sectionLede(v0,d));
+ $('#dlede').innerHTML=!dayv||v0==='aujourdhui'?'':esc(sectionLede(v0,d));
  $('[data-act=dnext]').disabled=d>=today();
  $('#appbar').hidden=!dayv;$('#abback').hidden=v0!=='nutrition';$('#abback').dataset.go=subFrom;$('#abback').setAttribute('aria-label','Retour à '+TABN[subFrom]);if(dayv){$('#abrel').textContent=rel||new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'});$('#abday').textContent=new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
   const L0=hLast(),age=L0?Math.round((new Date(today()+'T12:00')-new Date(L0+'T12:00'))/864e5):null;$('#abdot').className=age==null?'':age<=1?'ok':'old';
@@ -305,7 +305,7 @@ const waterLv={};
 function renderToday(){const d=S.day,h=H(d),D=S.days[d]||{},it=D.items||[],T=dayTrain(d),set=S.set;
  const rc=recovery(d),sl=sleepScore(d),ef=effortOf(d),tg=effTarget(rc&&rc.s);
  $('#g3').innerHTML=gauge(tg&&ef==null?0:ef,'var(--eff)','Dépense',effSub(d,ef,tg),'effort','/100',false,tg)+gauge(rc&&rc.s,'var(--rec)','Énergie',rc?recLab(rc.s)[0]:(calib(d)<7&&hKeys().length?`calibrage ${calib(d)}/7 nuits`:'en attente de données'),'recuperation')+gauge(sl&&sl.s,'var(--slp)','Sommeil',h.sl?fmtSl(h.sl):'pas de nuit','sommeil','/100');
- $('#plan').innerHTML=planHTML(planItems(d));$('#heroact').innerHTML=heroActs(d);
+ {const st=dayStory(d);$('#plan').innerHTML=planHTML([[TONE[st.tone]||'var(--rec)',esc(st.l),'pday'],...planItems(d).slice(0,3)])}$('#heroact').innerHTML=heroActs(d);
  $('#ritual').innerHTML=ritualHTML(d);
  if(d===today()&&tg&&ef!=null&&ef>=tg[0]&&ef<=tg[1]&&S.set.zoneDay!==d&&hKeys().length){S.set.zoneDay=d;put.set();setTimeout(()=>celebrate('Dans ta zone',`Dépense de ${ef} : l'objectif du jour est atteint.`),600)}
  const st=num(h.stz),wat=num(D.w)||num(h.wa),vb=nhrvBase(d);
@@ -492,6 +492,10 @@ const dateRow=(id,v=today())=>`<label class="drow"><span>Date</span><span class=
 const rpeLab=v=>v<=3?'facile':v<=6?'modéré':v<=8?'dur':'maximal';
 const rpeHTML=(id,v)=>{v=num(v);return `<div class="rpe" data-for="${id}"><div class="rph"><span>Effort ressenti</span><b>${v?`${v}/10 · ${rpeLab(v)}`:'touche pour noter'}</b></div><div class="rps" role="radiogroup" aria-label="Effort ressenti, de 1 à 10">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button type="button" role="radio" aria-checked="${i===v}" aria-label="${i} sur 10, ${rpeLab(i)}" class="${i<=v?'on':''}" data-act="rpe" data-v="${i}" style="--k:${i}"></button>`).join('')}</div><input type="hidden" id="${id}" value="${v||''}"></div>`};
 document.addEventListener('change',ev=>{const t=ev.target;if(t.matches&&t.matches('.drow input')){if(!t.value)t.value=today();t.parentElement.querySelector('.dval').textContent=dayWord(t.value)}});
+/* Carte compacte « séance à compléter » : pastille, titre, chiffres, un bouton principal et une croix pour refuser. */
+const XIC='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>';
+const wkCard=(ic,title,meta,go,no)=>`<div class="panel wkask">${pill(ic)}<div class="wkt"><b>${title}</b><small>${meta}</small></div><button type="button" class="wkx" ${no[1]} aria-label="${no[0]}">${XIC}</button><button type="button" class="btn pri small wkgo" ${go[1]}>${go[0]}</button></div>`;
+const whenS=d=>d===today()?'':d===addD(today(),-1)?'hier':new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'});
 /* La montre a enregistré une séance de muscu qu'aucune séance notée ne complète : Arden propose d'en noter le détail.
    La séance ouverte reprend l'heure et la durée de la montre, pour que les deux se rapprochent tout seuls. */
 let wkFor=null;
@@ -499,8 +503,8 @@ const wkKey=(d,w)=>d+'@'+(has(w.st)?w.st:'');
 function wkCand(d){if(S.cur||!trackMu()||d<addD(today(),-3))return null;const skip=S.set.wkSkip||{};
  return dayTrain(d).ap.find(w=>isStr(w)&&num(w.min)>=3&&!skip[wkKey(d,w)])||null}
 /* sur le jour d'aujourd'hui, on regarde aussi les trois jours d'avant : la séance d'hier soir se note le lendemain matin */
-function wkAskHTML(d0){let d=d0,w=null;for(const k of d0===today()?[0,1,2,3]:[0]){d=addD(d0,-k);w=wkCand(d);if(w)break}if(!w)return'';const when=d===today()?'':d===addD(today(),-1)?'hier ':dLong(d)+' ';
- return `<div class="panel wkask"><span class="eyebrow">Apple Watch</span><b class="rt">Séance de musculation ${when}${has(w.st)?'à '+hm(w.st):''}</b><p>${esc(w.min)} min${w.hr?` · ${esc(w.hr)} bpm`:''}${w.kcal?` · ${esc(w.kcal)} kcal`:''}. Note tes exercices et tes charges : Arden suivra ta progression.</p><div class="row"><button type="button" class="btn pri small" data-act="wknote" data-d="${d}" data-st="${has(w.st)?w.st:''}" data-min="${num(w.min)}">Noter le détail</button><button type="button" class="btn small" data-act="wkskip" data-d="${d}" data-st="${has(w.st)?w.st:''}">Non merci</button></div></div>`}
+function wkAskHTML(d0){let d=d0,w=null;for(const k of d0===today()?[0,1,2,3]:[0]){d=addD(d0,-k);w=wkCand(d);if(w)break}if(!w)return'';const st=has(w.st)?w.st:'',when=[whenS(d),st?hm(st):''].filter(Boolean).join(', ');
+ return wkCard('dumbbell',`Musculation${when?' · '+when:''}`,`Apple Watch · ${esc(w.min)} min${w.kcal?` · ${esc(w.kcal)} kcal`:w.hr?` · ${esc(w.hr)} bpm`:''}`,['Noter mes exercices',`data-act="wknote" data-d="${d}" data-st="${st}" data-min="${num(w.min)}"`],['Non merci',`data-act="wkskip" data-d="${d}" data-st="${st}"`])}
 function renderStart(){const seen=new Set(),tpl=[];
  for(const s of done()){if(s.kind==='sport')continue;const k=norm(s.name);if(k&&!seen.has(k)){seen.add(k);tpl.push(s)}if(tpl.length>=8)break}
  const seg=`<div class="seg"><button data-act="smode" data-m="mu" class="${startMode==='mu'?'on':''}">Muscu</button><button data-act="smode" data-m="sp" class="${startMode==='sp'?'on':''}">Autre sport</button></div>`;
@@ -556,9 +560,9 @@ function watchFinish(w){const c=S.cur;if(!c)return;c.t=Math.round(w.t*1000);c.du
  if(HKN&&S.health.src==='hk'&&!S.set.demo)setTimeout(()=>hkSync({quiet:true}),1500)}
 /* une séance enregistrée sans exercice (terminée par la montre) : la proposer à compléter */
 function todoSess(){return done().find(s=>s.kind!=='sport'&&!(s.ex||[]).length&&s.date>=addD(today(),-2)&&!s.tdis)||null}
-function todoHTML(){const s=todoSess();if(!s)return'';const when=s.date===today()?'':s.date===addD(today(),-1)?'hier ':dLong(s.date)+' ';
- const h0=s.t?new Date(s.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
- return `<div class="panel wkask"><span class="eyebrow">Séance enregistrée</span><b class="rt">${esc(s.name||'Séance')} ${when}${h0?'à '+h0:''}</b><p>${s.dur?esc(s.dur)+' min · ':''}terminée par ta montre. Ajoute tes exercices quand tu veux : Arden suivra ta progression.</p><div class="row"><button type="button" class="btn pri small" data-act="edit" data-id="${esc(s.id)}">Ajouter mes exercices</button><button type="button" class="btn small" data-act="tdis" data-id="${esc(s.id)}">Plus tard</button></div></div>`}
+function todoHTML(){const s=todoSess();if(!s)return'';
+ const h0=s.t?new Date(s.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'',when=[whenS(s.date),h0].filter(Boolean).join(', ');
+ return wkCard('dumbbell',`${esc(s.name||'Séance')}${when?' · '+when:''}`,`${s.dur?esc(s.dur)+' min · ':''}terminée par ta montre`,['Ajouter mes exercices',`data-act="edit" data-id="${esc(s.id)}"`],['Plus tard',`data-act="tdis" data-id="${esc(s.id)}"`])}
 /* la montre enregistre la séance : c'est elle qui la terminera ; Arden n'affiche plus son propre « Terminer ».
    Une seule mesure ne suffit pas : hors entraînement, la montre prend aussi le pouls de temps en temps.
    Pendant un entraînement, elle le mesure en continu : au moins 4 mesures distinctes sur les 3 dernières minutes. */
@@ -581,7 +585,7 @@ function probeCheck(){const p=probe;if(!p)return;const now=Date.now()/1000;p.hr=
  if(hrDense(p.hr,p.last,now)){const t0=hrRunStart(p.hr);if(!(num(S.set.wkLiveNo)&&t0<=num(S.set.wkLiveNo)))run={t0}}
  const was=p.run;p.run=run;if(!!was!==!!run||(was&&run&&Math.abs(was.t0-run.t0)>60))probePaint()}
 function probeHTML(){if(!probe||!probe.run||S.cur)return'';const h=new Date(probe.run.t0*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
- return `<div class="panel wkask"><span class="eyebrow">En cours sur ta montre</span><b class="rt">Entraînement depuis ${h}</b><p>Ta montre semble enregistrer un entraînement. Note ta séance : quand tu l'arrêteras sur ta montre, Arden la terminera avec ses heures.</p><div class="row"><button type="button" class="btn pri small" data-act="wklive">Noter la séance</button><button type="button" class="btn small" data-act="wkliveno">Pas maintenant</button></div></div>`}
+ return wkCard('pulse','Entraînement en cours sur ta montre',`depuis ${h} · Arden le terminera avec ta montre`,['Noter la séance','data-act="wklive"'],['Pas maintenant','data-act="wkliveno"'])}
 const wkaskSlot=d=>(d===today()&&probeHTML())||(d===today()&&!S.cur&&todoSess()?todoHTML():wkAskHTML(d));
 function probePaint(){const e=$('#wkask');if(e)e.innerHTML=wkaskSlot(S.day);if(msKind==='seance'&&!S.cur)renderStart()}
 /* ce qui écoute Apple Santé : la séance en cours (même feuille fermée, pour voir la montre terminer), sinon la détection */

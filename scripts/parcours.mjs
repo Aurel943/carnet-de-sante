@@ -80,7 +80,8 @@ try {
       await page.evaluate(() => window.carnet.loadDemo());
       await page.waitForFunction(() => document.querySelector('#plan li'), null, { timeout: 30000 });
       expect((await text(page, '#dtitle')).length > 3, 'pas de titre du jour');
-      expect((await text(page, '#dlede')).length > 20, 'pas de phrase du jour');
+      expect((await text(page, '#plan li.pday')).length > 20, 'pas de phrase du jour sous les jauges');
+      expect(!(await visible(page, '#dlede')), 'la phrase du jour ne doit plus être sous le titre');
       expect(await page.$('#g3 .gz'), 'la zone conseillée n\'est pas dessinée sur la jauge Dépense');
       expect(await page.$('#heroact .btn.pri'), 'pas d\'action principale');
       expect(await page.$$eval('#g3 .gu', (a) => a.map((x) => x.textContent).join(' ')) === '/100 % /100', 'unités des jauges incohérentes');
@@ -962,7 +963,7 @@ try {
       await tab(page, 'aujourdhui');
       expect(await visible(page, '#dnote .watchl'), 'lien « Tu as une Apple Watch ? » attendu');
       expect(!(await page.$('#dnote .emptyv')), 'la grande carte « Ajoute tes données Santé » ne doit plus s\'afficher');
-      expect(/repas/.test(await text(page, '#dlede')), 'phrase du jour sans montre attendue');
+      expect(/repas/.test(await text(page, '#plan li.pday')), 'phrase du jour sans montre attendue');
     });
 
     await step('effort ressenti : dix crans à toucher', async () => {
