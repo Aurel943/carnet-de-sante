@@ -118,6 +118,10 @@ try {
       const order = await page.$$eval('#homeed .hmrow', (a) => a.map((x) => x.dataset.k));
       expect(order.indexOf('vit') === order.indexOf('wkc') + 1, 'ordre après glisser-déposer : ' + order.join(', '));
       expect(await top('#vitals') > await top('#wkc'), 'le moniteur descendu doit passer après « Ta semaine »');
+      /* tout en bas (au clavier, comme VoiceOver) : le bouton « Personnaliser » reste après, jamais entre le titre et la carte */
+      for (let i = 0; i < 9; i++) { await page.focus('#homeed .hgrip[data-k="vit"]'); await page.keyboard.press('ArrowDown'); }
+      expect(await page.$eval('#homeed .hmrow:last-child', (e) => e.dataset.k) === 'vit', 'le moniteur doit être tout en bas de la liste');
+      expect(await top('#homecus') > await top('#vitals') && await top('#vitals') > await top('#sh-vit'), 'le bouton « Personnaliser l\'accueil » doit rester en dernier');
       await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
       await page.reload(); await settle(page); await page.waitForSelector('#vitals .vit');
       expect(!(await visible(page, '#bal')), 'le choix doit rester après rechargement');

@@ -1301,7 +1301,7 @@ input[type=search]::-webkit-search-cancel-button{filter:grayscale(1) opacity(.55
  #v-aujourdhui>#sh-chr{order:40}#v-aujourdhui>#chrono{order:41}
  #v-aujourdhui>#checkin{order:50;margin-top:14px}
  #v-aujourdhui>[style*="--o"]{order:var(--o)!important}
- #v-aujourdhui>#homecus{order:90}
+ #v-aujourdhui>#homecus{order:999}
  #v-aujourdhui>#monmini,#v-aujourdhui>.actp{display:none}
  #v-aujourdhui .dayp>.ph>h2{display:none}
  #v-aujourdhui .dayp .ph{justify-content:flex-start}
