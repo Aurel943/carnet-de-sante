@@ -105,8 +105,9 @@ try {
 
     await step('accueil personnalisable : masquer, déplacer, revenir à l\'ordre d\'origine (gardé après rechargement)', async () => {
       const top = (s) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, s);
+      try {
       await page.click('#homecus [data-act="homeopen"]');
-      await page.waitForSelector('#msheet:not([hidden]) #homeed .hrow');
+      await page.waitForSelector('#msheet:not([hidden]) #homeed .hmrow');
       await page.click('#homeed .hmrow:has([data-hk="nut"]) .chk');
       expect(!(await visible(page, '#bal')), 'la nutrition masquée doit disparaître du Résumé');
       /* glisser le moniteur de deux crans vers le bas par sa poignée */
@@ -125,6 +126,7 @@ try {
       await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
       expect(await visible(page, '#bal'), 'la nutrition doit revenir');
       expect(await top('#vitals') < await top('#sh-bal'), 'ordre d\'origine : moniteur au-dessus de la nutrition');
+      } finally { if (await visible(page, '#msheet')) { await page.click('#msr [data-act="msclose"]').catch(() => {}); } }
     });
 
     await step('barre d\'onglets : Résumé, Dépense, Énergie, Sommeil, Plus (l\'ordre des jauges)', async () => {
