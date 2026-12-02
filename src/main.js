@@ -101,16 +101,19 @@ function widgetSoon(){if(!hasHealthKit())return;clearTimeout(wgT);wgT=setTimeout
   o={day:dLong(d),title:st.t,e:ef??undefined,r:rc?rc.s:undefined,s:sl?sl.s:undefined,b,bt:b==null?'':hm(n.getHours()*60+n.getMinutes()),
    dk:d,k:Math.round(it.reduce((a,y)=>a+kcalOf(y),0)),bd:x&&x.fr>0?Math.round(x.basal/x.fr):undefined,ac:x?Math.round(x.active):undefined,ts:Math.floor(n.getTime()/1000)},k=JSON.stringify({...o,bt:'',ts:0});if(k===wgLast)return;wgLast=k;widgetUpdate(o)},800)}
 function remSoon(){clearTimeout(remT);remT=setTimeout(scheduleRem,1200)}
+/* un emoji en tête de chaque notification, pour la reconnaître d'un coup d'œil sur l'écran verrouillé */
+const MEDE={'Rendez-vous':'🩺','Vaccin':'💉','Analyse':'🧪','Blessure':'🩹','Note':'📋'};
+const medEmo=m=>/dent/i.test(m.title)?'🦷':/ophtalm|lunette|\byeux\b/i.test(m.title)?'👓':/sang|sanguin/i.test(m.title)?'🩸':MEDE[m.type]||'🩺';
 function remPlan(){const R=S.set.rem||{},out=[],now=Date.now(),t=today();
  const at=(d,min)=>new Date(d+'T00:00').getTime()/1000+min*60,add=(id,d,min,title,body)=>{const a=at(d,min);if(a*1000>now+60e3)out.push({id,at:a,title,body})};
  if(R.bed){const b=bedOf(t);if(b){const bm=((b.bed+720)%1440+1440)%1440,m=bm-30;
   /* coucher après minuit : le rappel tombe le lendemain (0 h – 12 h), sinon le soir même */
-  for(let i=0;i<7;i++){const d=addD(t,i);add('bed-'+d,m>=0&&m<720?addD(d,1):d,(m+1440)%1440,'Au lit dans 30 min',`Vers ${hhmm(b.bed)}, pour ${fmtSl(b.need)} de sommeil et un réveil à ${hhmm(b.wake)}. Lumière douce, écrans de côté.`)}}}
- if(R.ci){const j=J(t),dn=!!(j.mood||j.energy||j.stress||j.sore);for(let i=dn?1:0;i<7;i++)add('ci-'+addD(t,i),addD(t,i),1230,'Ton check-in du soir','Humeur, vitalité, stress : 20 secondes, et Arden les croise avec ton sommeil.')}
- if(R.bw)for(let i=0;i<14;i++){const d=addD(t,i);if(new Date(d+'T12:00').getDay()===1&&!(i===0&&has(S.days[d]&&S.days[d].bw)))add('bw-'+d,d,450,'Pesée du lundi','À jeun, avant le petit-déjeuner : le chiffre le plus comparable d\'une semaine à l\'autre.')}
+  for(let i=0;i<7;i++){const d=addD(t,i);add('bed-'+d,m>=0&&m<720?addD(d,1):d,(m+1440)%1440,'🌙 Au lit dans 30 min',`Vers ${hhmm(b.bed)}, pour ${fmtSl(b.need)} de sommeil et un réveil à ${hhmm(b.wake)}. Lumière douce, écrans de côté.`)}}}
+ if(R.ci){const j=J(t),dn=!!(j.mood||j.energy||j.stress||j.sore);for(let i=dn?1:0;i<7;i++)add('ci-'+addD(t,i),addD(t,i),1230,'🙂 Ton check-in du soir','Humeur, vitalité, stress : 20 secondes, et Arden les croise avec ton sommeil.')}
+ if(R.bw)for(let i=0;i<14;i++){const d=addD(t,i);if(new Date(d+'T12:00').getDay()===1&&!(i===0&&has(S.days[d]&&S.days[d].bw)))add('bw-'+d,d,450,'⚖️ Pesée du lundi','À jeun, avant le petit-déjeuner : le chiffre le plus comparable d\'une semaine à l\'autre.')}
  if(R.med)for(const m of S.med){const lieu=m.who?' · '+m.who:'';
-  if(m.date>=t)add('med-'+m.id,addD(m.date,-1),1080,'Demain : '+m.title,(m.type==='Rendez-vous'?'Rendez-vous':m.type)+lieu+(m.note?'. '+m.note:''));
-  if(m.next&&m.next>=t){const d7=addD(m.next,-7);if(d7>t)add('nx7-'+m.id,d7,600,'Dans 7 jours : '+m.title,`Rappel ${m.type.toLowerCase()} prévu le ${dLong(m.next)}${lieu}.`);else add('nx-'+m.id,addD(m.next,-1),1080,'Demain : '+m.title,`Rappel ${m.type.toLowerCase()}${lieu}.`)}}
+  if(m.date>=t)add('med-'+m.id,addD(m.date,-1),1080,medEmo(m)+' Demain : '+m.title,(m.type==='Rendez-vous'?'Rendez-vous':m.type)+lieu+(m.note?'. '+m.note:''));
+  if(m.next&&m.next>=t){const d7=addD(m.next,-7);if(d7>t)add('nx7-'+m.id,d7,600,medEmo(m)+' Dans 7 jours : '+m.title,`Rappel ${m.type.toLowerCase()} prévu le ${dLong(m.next)}${lieu}.`);else add('nx-'+m.id,addD(m.next,-1),1080,medEmo(m)+' Demain : '+m.title,`Rappel ${m.type.toLowerCase()}${lieu}.`)}}
  return out.sort((a,b)=>a.at-b.at).slice(0,60)}
 /* entraînement en cours détecté par l'iPhone, appli fermée (WorkoutWatcher, en natif) : allumé par défaut ;
    on lui dit si une séance Arden tourne déjà, et jusqu'où « Pas maintenant » a été touché */

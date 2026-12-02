@@ -591,7 +591,7 @@ final class WorkoutWatcher {
                 if ended { self.note("entraînement déjà terminé"); finished(); return }
                 d.set(t0, forKey: Self.keyT0)
                 self.note("notification envoyée : entraînement depuis \(self.hhmm(t0))")
-                self.notify(id: "arden.live", title: "Entraînement en cours ?",
+                self.notify(id: "arden.live", title: "💓 Entraînement en cours ?",
                             body: "Ton pouls est mesuré en continu depuis \(self.hhmm(t0)). Touche pour noter ta séance : elle se terminera avec ton appareil.",
                             finished)
             }
@@ -632,8 +632,8 @@ final class WorkoutWatcher {
                     kcal = " · \(Int(v.rounded())) kcal"
                 }
                 self.note("fin d'entraînement signalée (\(self.label(w.workoutActivityType)), \(self.hhmm(w.endDate.timeIntervalSince1970)))")
-                self.notify(id: "arden.end", title: "Entraînement enregistré",
-                            body: "\(self.label(w.workoutActivityType)) · \(minutes) min\(kcal). Ouvre Arden pour le retrouver dans ta journée.",
+                self.notify(id: "arden.end", title: "\(self.emoji(w.workoutActivityType)) Entraînement enregistré",
+                            body: "\(self.label(w.workoutActivityType)) · \(minutes) min\(kcal). Bien joué 👏 Ouvre Arden pour le retrouver dans ta journée.",
                             finished)
             }
             self.store.execute(q)
@@ -654,6 +654,24 @@ final class WorkoutWatcher {
         case .hiking: return "Randonnée"
         case .crossTraining: return "Entraînement croisé"
         default: return "Entraînement"
+        }
+    }
+
+    /// L'emoji du sport, en tête de la notification de fin.
+    private func emoji(_ t: HKWorkoutActivityType) -> String {
+        switch t {
+        case .running: return "🏃"
+        case .walking: return "🚶"
+        case .cycling: return "🚴"
+        case .traditionalStrengthTraining, .functionalStrengthTraining: return "🏋️"
+        case .highIntensityIntervalTraining: return "⚡️"
+        case .swimming: return "🏊"
+        case .yoga: return "🧘"
+        case .rowing: return "🚣"
+        case .hiking: return "🥾"
+        case .crossTraining: return "🤸"
+        case .elliptical: return "🔁"
+        default: return "💪"
         }
     }
 
