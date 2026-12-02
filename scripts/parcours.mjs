@@ -90,6 +90,17 @@ try {
       expect((await page.$$('#chrono .ev')).length >= 1, 'chronologie vide');
     });
 
+    await step('chaque tuile du moniteur ouvre sa propre page (pas Énergie)', async () => {
+      expect(!(await page.$('#vitals .vit[data-go]')), 'une tuile du moniteur renvoie vers une autre page');
+      const ks = await page.$$eval('#vitals .vit[data-k]', (a) => a.map((x) => x.dataset.k));
+      for (const k of ks) {
+        await page.click(`#vitals .vit[data-k="${k}"]`);
+        await page.waitForSelector('#msheet:not([hidden]) #mdet .mhead');
+        expect(!(await page.isVisible('#v-recuperation')), `la tuile ${k} a ouvert Énergie`);
+        await page.click('#msr [data-act="msclose"]'); await page.waitForSelector('#msheet', { state: 'hidden' });
+      }
+    });
+
     await step('barre d\'onglets : Résumé, Dépense, Énergie, Sommeil, Plus (l\'ordre des jauges)', async () => {
       const labels = await page.$$eval('#tabs a', (a) => a.filter((x) => x.offsetParent).map((x) => x.innerText.trim()));
       expect(labels.join('|') === 'Résumé|Dépense|Énergie|Sommeil|Plus', 'onglets visibles : ' + labels.join(', '));
