@@ -7,7 +7,7 @@ import {BASE_EX,SPORTS,MEALS,WT,MG,SCALES,MEAS,ZC,ZN,IC,DEF} from './constants.j
 import {readHealth} from './health-import.js';
 import {loadCiqual,searchFoods,forGrams,lookupOFF,validCode,startScanner,foodFam,thumbOf,pkGrams} from './foods.js';
 import {demoHealthXML,demoManual,DEMO_PROFILE} from './demo.js';
-import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth,hasNotify,notifyAuthorize,notifySchedule,printNative,widgetUpdate} from './healthkit.js';
+import {hasHealthKit,authorizeHealth,readHealthKit,useHealthProvider,startLiveHealth,hasNotify,notifyAuthorize,notifySchedule,printNative,widgetUpdate,watchConfig} from './healthkit.js';
 import {Capacitor} from '@capacitor/core';
 import {kcalOf,sum,dayIt,S,J,getDay,hLast,hKeys,X,H,done,trackProt,trackMu,GOALS,bump,upsert,LS,pend} from './etat.js';
 import {birthISO,dailyPts,monotony,loadOf,effortOf,needOf,sleepScore,recovery,base,vals,zb,nhrv,useRm,hvm,dayTrain,zones28,nutriCalc,tdeeEst,weights,bmrInfo,ageOf,wAvg,markers,hvLab,winAvg,monFmt,monitor,wakeAvg,stressLab,effTarget,recLab,calib,acwr,isStr,nhrvBase,fitAge,FA_W,sessWin,hrrLab,hrrVig,hrrHist,foodHints,FH_WHY} from './moteur.js';
@@ -112,7 +112,14 @@ function remPlan(){const R=S.set.rem||{},out=[],now=Date.now(),t=today();
   if(m.date>=t)add('med-'+m.id,addD(m.date,-1),1080,'Demain : '+m.title,(m.type==='Rendez-vous'?'Rendez-vous':m.type)+lieu+(m.note?'. '+m.note:''));
   if(m.next&&m.next>=t){const d7=addD(m.next,-7);if(d7>t)add('nx7-'+m.id,d7,600,'Dans 7 jours : '+m.title,`Rappel ${m.type.toLowerCase()} prévu le ${dLong(m.next)}${lieu}.`);else add('nx-'+m.id,addD(m.next,-1),1080,'Demain : '+m.title,`Rappel ${m.type.toLowerCase()}${lieu}.`)}}
  return out.sort((a,b)=>a.at-b.at).slice(0,60)}
-async function scheduleRem(){if(!hasNotify())return;const R=S.set.rem||{};if(!Object.values(R).some(Boolean)&&!remLast)return;
+/* entraînement en cours détecté par l'iPhone, appli fermée (WorkoutWatcher, en natif) : allumé par défaut ;
+   on lui dit si une séance Arden tourne déjà, et jusqu'où « Pas maintenant » a été touché */
+let wcLast='';
+async function liveCfg(){if(!hasNotify())return;const on=(S.set.rem||{}).live!==false,o={on,cur:!!(S.cur&&!S.cur.edit),no:num(S.set.wkLiveNo)},k=JSON.stringify(o);
+ if(k!==wcLast){wcLast=k;watchConfig(o)}
+ /* la notification a besoin de l'accord d'iOS : demandé une fois, quand Apple Santé est connecté */
+ if(on&&!S.set.liveAsk&&S.health.src==='hk'&&!S.set.demo){S.set.liveAsk=1;put.set();try{await notifyAuthorize()}catch(e){/* refusé : rien de plus */}}}
+async function scheduleRem(){if(!hasNotify())return;liveCfg();const R=S.set.rem||{};if(!['bed','ci','bw','med'].some(k=>R[k])&&!remLast)return;
  const items=remPlan(),key=JSON.stringify(items);if(key===remLast)return;remLast=key;try{await notifySchedule(items)}catch(e){console.warn('rappels',e)}}
 function bedOf(d){const nd=needOf(addD(d,1)),wa=wakeAvg(d);return wa==null?null:{need:nd.need,wake:wa,bed:wa-nd.need-15}}
 /* minutes avant l'heure de coucher conseillée (heure « relative » des données : minuit = 720) */
@@ -1073,7 +1080,7 @@ const SK={'s-height':'height','s-prot':'prot','s-kcal':'kcal','s-steps':'steps',
 /* choix du sommeil de base : 5 h à 10 h par quarts d'heure */
 function sleepOpts(e,v){const L=[];for(let m=300;m<=600;m+=15)L.push(m);if(!L.includes(v))L.push(v),L.sort((x,y)=>x-y);if(e.options.length!==L.length||![...e.options].every((o,i)=>+o.value===L[i]))e.innerHTML=L.map(m=>`<option value="${m}">${m%60?fmtSl(m):m/60+' h'}</option>`).join('')}
 function renderSettings(){const a=document.activeElement;
- {const R=S.set.rem||{},ok=hasNotify();$$('#remset input').forEach(i=>{i.checked=!!R[i.dataset.r];i.disabled=!ok});$('#remf').textContent=ok?'Des rappels doux, un seul à la fois, jamais insistants. Tout est éteint au départ : allume seulement ce qui t\'aide.':'Les rappels arrivent sur l\'iPhone, avec l\'appli Arden : dans le navigateur, ils ne peuvent pas être programmés.'}
+ {const R=S.set.rem||{},ok=hasNotify();$$('#remset input').forEach(i=>{i.checked=i.dataset.r==='live'?R.live!==false:!!R[i.dataset.r];i.disabled=!ok});$('#remf').textContent=ok?'Des rappels doux, un seul à la fois, jamais insistants. Tout est éteint au départ : allume seulement ce qui t\'aide.':'Les rappels arrivent sur l\'iPhone, avec l\'appli Arden : dans le navigateur, ils ne peuvent pas être programmés.'}
  for(const id in SK){const e=$('#'+id);if(a!==e){const raw=S.set[SK[id]];e.value=has(raw)?f2(num(raw)/(id==='s-water'?1000:1)):''}}
  /* date de naissance complète (une ancienne année seule laisse le champ vide, avec une invite à la compléter) */
  {const e=$('#s-birth');if(a!==e)e.value=birthISO()||'';e.max=addD(today(),-3650);$('#s-birthf').hidden=!(num(S.set.birth)>1900&&!birthISO())}
@@ -1316,7 +1323,7 @@ $('#s-birth').addEventListener('change',ev=>{const v=ev.target.value;if(!v){S.se
 $('#remset').addEventListener('change',async ev=>{const i=ev.target,k=i.dataset.r;if(!k)return;
  /* la première fois, iOS demande l'autorisation ; refusée, on le dit simplement */
  if(i.checked){let ok=false;try{ok=await notifyAuthorize()}catch(e){ok=false}if(!ok){i.checked=false;return toast('Pour recevoir les rappels, autorise les notifications d\'Arden dans Réglages → Notifications.')}}
- const R=S.set.rem||(S.set.rem={});R[k]=i.checked;put.set();remLast=remLast||'-';scheduleRem();toast(i.checked?'Rappel activé':'Rappel désactivé')});
+ const R=S.set.rem||(S.set.rem={});R[k]=i.checked;put.set();if(k==='live'){liveCfg();return toast(i.checked?'Détection activée':'Détection désactivée')}remLast=remLast||'-';scheduleRem();toast(i.checked?'Rappel activé':'Rappel désactivé')});
 $('#s-wake').addEventListener('change',ev=>{S.set.wake=ev.target.value||'';put.set();renderSettings()});
 $('#s-sleep').addEventListener('change',ev=>{const v=Math.round(num(ev.target.value));if(v>=240){S.set.sleep=v;put.set()}renderSettings()});
 for(const id in SK)$('#'+id).addEventListener('change',ev=>{const key=SK[id];if(['goalw','height'].includes(key)&&ev.target.value.trim()===''){S.set[key]='';put.set();return renderSettings()}let v=num(ev.target.value);/* l'eau se règle en litres (2,5) ; un nombre en millilitres (2500) est accepté aussi */if(key==='water'&&v>0&&v<=20)v=Math.round(v*1000);if(v>0){S.set[key]=v;if(S.set.rmin>S.set.rmax)S.set.rmax=S.set.rmin;put.set()}renderSettings()});

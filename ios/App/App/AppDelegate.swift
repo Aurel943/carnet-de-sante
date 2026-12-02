@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Entraînement en cours sur un appareil connecté (montre, bracelet, bague), même appli fermée :
+        // Apple Santé réveille l'appli à l'arrivée de nouvelles mesures de pouls (voir WorkoutWatcher).
+        WorkoutWatcher.shared.start()
         return true
     }
 

@@ -82,3 +82,6 @@ export async function notifySchedule(items){return api().notifySchedule({items})
 export async function printNative(html){return api().printHtml({html})}
 /** Les chiffres du jour pour le widget d'écran d'accueil (sans effet tant que le widget n'est pas installé). */
 export async function widgetUpdate(o){try{await api().widgetUpdate(o)}catch(e){/* module natif plus ancien : pas de widget */}}
+/** Détection native d'un entraînement en cours, appli fermée : allumée (`on`), séance Arden en cours (`cur`),
+    « Pas maintenant » jusqu'à (`no`, secondes depuis 1970). Sans effet si le module natif est plus ancien. */
+export async function watchConfig(o){try{await api().watchConfig(o)}catch(e){/* module natif plus ancien */}}

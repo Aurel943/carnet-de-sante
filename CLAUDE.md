@@ -95,10 +95,14 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   dernière mesure reçue, qui peut dater de 10 min car la montre envoie ses mesures par paquets) fait proposer « En cours
   sur ta montre » (`probe…`, tous sports, muscu ou non), qui démarre la séance à l'heure du début du pouls continu ; un
   entraînement déjà terminé et arrivé dans Apple Santé n'est pas reproposé ; Arden demande, ne lance rien seul.
+  Appli fermée : `WorkoutWatcher` (en natif, fin de `HealthSyncPlugin.swift`, démarré dans `AppDelegate`) se fait réveiller
+  par Apple Santé à l'arrivée de mesures de pouls (« background delivery », toutes sources : montre, bracelet, bague),
+  applique la même règle et envoie une notification « Entraînement en cours ? » ; réglage « Entraînement en cours »
+  (Rappels, allumé par défaut), configuration passée par `watchConfig` (`liveCfg()` dans `main.js`).
 - Module natif `ios/App/App/HealthSyncPlugin.swift` : `query` (lecture par période) et `startLive` / `stopLive` (FC et
   calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle) ; `notifyAuthorize` /
   `notifySchedule` / `notifyCancel` (rappels locaux, tous éteints au départ, programmés par `remPlan()` dans `main.js`,
-  dans la voix d'Arden : une invitation, jamais un reproche) ; `printHtml` (résumé pour le médecin) ; `widgetUpdate`
+  dans la voix d'Arden : une invitation, jamais un reproche) ; `printHtml` (résumé pour le médecin) ; `watchConfig` (détection d'un entraînement en cours, appli fermée) ; `widgetUpdate`
   (chiffres du widget, cible `ArdenWidget`, code dans `ios/App/ArdenWidget/`, voir `docs/WIDGET.md` : le widget recalcule
   seul son bilan calorique toutes les 5 min et relit les calories actives d'Apple Santé ; appli ouverte, `hkSync` + `widgetSoon`
   toutes les 5 min, synchro manuelle gardée). Toute méthode native

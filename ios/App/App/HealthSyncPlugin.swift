@@ -48,7 +48,8 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "notifySchedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notifyCancel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "printHtml", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "widgetUpdate", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "widgetUpdate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "watchConfig", returnType: CAPPluginReturnPromise)
     ]
 
     /// Requêtes ouvertes pendant une séance (fermées par stopLive, ou à la séance suivante)
@@ -169,6 +170,19 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // MARK: - Entraînement en cours, appli fermée (voir WorkoutWatcher plus bas)
+
+    /// `HealthSync.watchConfig({ on, cur, no })` : l'appli dit à la détection native si elle est allumée (`on`),
+    /// si une séance Arden est déjà en cours (`cur` : rien à signaler) et jusqu'où l'utilisateur a dit « Pas maintenant »
+    /// (`no`, secondes depuis 1970).
+    @objc func watchConfig(_ call: CAPPluginCall) {
+        let d = UserDefaults.standard
+        if let on = call.getBool("on") { d.set(on, forKey: WorkoutWatcher.keyOn) }
+        if let cur = call.getBool("cur") { d.set(cur, forKey: WorkoutWatcher.keyCur) }
+        if let no = call.getDouble("no") { d.set(no, forKey: WorkoutWatcher.keyNo) }
+        call.resolve()
+    }
+
     // MARK: - Widget (écran d'accueil, écran verrouillé)
 
     /// `HealthSync.widgetUpdate({ day, title, e, r, s, b, bt })` : les chiffres du jour pour le widget d'Arden
@@ -207,6 +221,7 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             // iOS ne dit jamais si la lecture a été refusée : sans autorisation, les requêtes reviennent vides.
+            DispatchQueue.main.async { WorkoutWatcher.shared.start(force: true) }
             call.resolve(["shown": ok])
         }
     }
@@ -467,5 +482,97 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         case .cooldown: return "Cooldown"
         default: return "Other"
         }
+    }
+}
+
+/// Entraînement en cours sur un appareil connecté (Apple Watch, bracelet, bague…), **même appli fermée**.
+///
+/// Apple Santé n'enregistre un entraînement qu'à la fin ; pendant, seul le pouls arrive sur l'iPhone, en continu
+/// (une mesure toutes les quelques secondes, contre quelques minutes au repos). Apple Santé réveille l'appli en
+/// arrière-plan quand de nouvelles mesures de pouls arrivent (« background delivery », toutes sources) ; on regarde
+/// alors les 30 dernières minutes : au moins 4 mesures distinctes dans les 3 min qui précèdent la dernière reçue
+/// (qui peut dater de 10 min : les appareils envoient leurs mesures par paquets). Si c'est le cas, et qu'aucun
+/// entraînement terminé ne couvre ce pouls, une notification propose d'ouvrir Arden ; la carte « Entraînement en cours »
+/// y démarre la séance à la bonne heure. Rien n'est lancé tout seul. Appli ouverte, c'est la détection JavaScript
+/// (`probe…` dans src/main.js) qui s'en charge : ici on ne fait rien.
+final class WorkoutWatcher {
+    static let shared = WorkoutWatcher()
+    static let keyOn = "arden.live.on", keyCur = "arden.live.cur", keyNo = "arden.live.no", keyT0 = "arden.live.t0"
+
+    private let store = HKHealthStore()
+    private var observer: HKObserverQuery?
+
+    /// `force` : relancer l'écoute (juste après l'autorisation d'Apple Santé, sinon elle ne démarrait qu'au lancement suivant)
+    func start(force: Bool = false) {
+        guard force || observer == nil, HKHealthStore.isHealthDataAvailable(),
+              let hr = HKObjectType.quantityType(forIdentifier: .heartRate) else { return }
+        if let old = observer { store.stop(old) }
+        let q = HKObserverQuery(sampleType: hr, predicate: nil) { [weak self] _, done, error in
+            guard let self = self, error == nil else { done(); return }
+            self.check(done)
+        }
+        observer = q
+        store.execute(q)
+        // sans autorisation de lecture (pas encore demandée), HealthKit refuse simplement : rien à faire
+        store.enableBackgroundDelivery(for: hr, frequency: .immediate) { _, _ in }
+    }
+
+    private func check(_ finished: @escaping () -> Void) {
+        let d = UserDefaults.standard
+        if d.object(forKey: Self.keyOn) as? Bool == false || d.bool(forKey: Self.keyCur) { finished(); return }
+        DispatchQueue.main.async {
+            // appli à l'écran : la détection de l'appli s'en occupe (carte sur le Résumé)
+            if UIApplication.shared.applicationState == .active { finished(); return }
+            self.look(finished)
+        }
+    }
+
+    private func look(_ finished: @escaping () -> Void) {
+        guard let hr = HKObjectType.quantityType(forIdentifier: .heartRate) else { finished(); return }
+        let now = Date()
+        let pred = HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-1800), end: nil, options: [])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let q = HKSampleQuery(sampleType: hr, predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { [weak self] _, samples, _ in
+            guard let self = self else { finished(); return }
+            let ts = (samples ?? []).map { $0.startDate.timeIntervalSince1970 }
+            guard let last = ts.last, now.timeIntervalSince1970 - last < 600 else { finished(); return }
+            let dense = Set(ts.filter { $0 >= last - 180 }.map { Int($0) }).count >= 4
+            guard dense else { finished(); return }
+            // début du pouls continu : on remonte tant que deux mesures sont à moins de 2 min 30 l'une de l'autre
+            var t0 = last
+            for t in ts.reversed() { if t0 - t <= 150 { t0 = min(t0, t) } else { break } }
+            let d = UserDefaults.standard
+            // déjà signalé (même entraînement), ou « Pas maintenant » touché dans l'appli
+            if d.double(forKey: Self.keyT0) >= t0 - 1800 || t0 <= d.double(forKey: Self.keyNo) { finished(); return }
+            self.endedWorkout(covering: t0) { ended in
+                if ended { finished(); return }
+                d.set(t0, forKey: Self.keyT0)
+                self.notify(t0, finished)
+            }
+        }
+        store.execute(q)
+    }
+
+    /// Un entraînement terminé (déjà dans Apple Santé) couvre-t-il ce pouls ?
+    private func endedWorkout(covering t0: Double, _ done: @escaping (Bool) -> Void) {
+        let start = Date(timeIntervalSince1970: t0 - 3 * 3600)
+        let pred = HKQuery.predicateForSamples(withStart: start, end: nil, options: [])
+        let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let ws = (samples as? [HKWorkout]) ?? []
+            done(ws.contains { $0.startDate.timeIntervalSince1970 <= t0 + 300 && $0.endDate.timeIntervalSince1970 >= t0 })
+        }
+        store.execute(q)
+    }
+
+    private func notify(_ t0: Double, _ finished: @escaping () -> Void) {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.dateFormat = "HH:mm"
+        let content = UNMutableNotificationContent()
+        content.title = "Entraînement en cours ?"
+        content.body = "Ton pouls est mesuré en continu depuis \(f.string(from: Date(timeIntervalSince1970: t0))). Touche pour noter ta séance : elle se terminera avec ton appareil."
+        content.sound = .default
+        let req = UNNotificationRequest(identifier: "arden.live", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req) { _ in finished() }
     }
 }

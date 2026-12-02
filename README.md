@@ -24,6 +24,8 @@ Tout ce qui se note s'ouvre en feuille, **Mensurations** et **Dossier médical**
 
 **Mes repas** : un repas noté (ton bol du matin…) s'enregistre en entier sous son repas (« Enregistrer ce repas ») et se rajoute d'un toucher depuis la feuille Repas, n'importe quel jour. Réglages → Nutrition les liste.
 
+**Entraînement en cours, même appli fermée** (appli iPhone) : quand ta montre, ton bracelet ou ta bague envoie ton pouls en continu à Apple Santé (signe d'un entraînement), l'iPhone réveille Arden, qui t'envoie « Entraînement en cours ? » ; un toucher ouvre la séance, calée sur l'heure du début. Appli ouverte, c'est la carte « Entraînement en cours sur ta montre » du Résumé. Réglages → Rappels → « Entraînement en cours » (allumé par défaut).
+
 **Rappels** (appli iPhone, Réglages → Rappels, tous éteints au départ) : heure du coucher (30 min avant l'heure conseillée), check-in du soir (20 h 30, s'il n'est pas fait), pesée du lundi, dossier médical (la veille d'un rendez-vous, 7 jours avant un rappel). Notifications locales programmées sur l'iPhone, sans serveur. **Heure de lever** réglable (Réglages → Objectifs du jour) ; vide, Arden prend celle de tes nuits.
 
 **Widget** (appli iPhone) : les trois jauges du jour sur l'écran d'accueil ou l'écran verrouillé. Petit format (titre et trois arcs nommés), moyen et écran verrouillé ([docs/WIDGET.md](docs/WIDGET.md)).

@@ -74,3 +74,5 @@ Object.assign(healthKitMock,{
 Object.assign(healthKitMock,{async printHtml({html}){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';f.srcdoc=html;document.body.appendChild(f);f.onload=()=>{f.contentWindow.print();setTimeout(()=>f.remove(),60000)}}});
 // Widget : le simulateur garde les chiffres envoyés (window.__widget), pour les tests
 Object.assign(healthKitMock,{async widgetUpdate(o){window.__widget=o}});
+// Détection native (appli fermée) : le simulateur garde la configuration envoyée (window.__watchcfg)
+Object.assign(healthKitMock,{async watchConfig(o){window.__watchcfg={...(window.__watchcfg||{}),...o}}});
