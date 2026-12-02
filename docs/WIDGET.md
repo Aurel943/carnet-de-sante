@@ -7,7 +7,8 @@ un `git pull` suffit pour récupérer ses changements.
 ## Comment ça marche
 
 - `ios/App/ArdenWidget/ArdenWidget.swift` : le widget, en trois formats :
-  - petit : titre du jour, trois arcs égaux avec leur nom dessous (le chiffre seul, sans unité) ;
+  - petit : titre du jour, bilan calorique du moment (déficit, excédent ou équilibre, avec l'heure du calcul),
+    puis trois arcs égaux avec leur nom dessous (le chiffre seul, sans unité) ;
   - moyen : titre, date, trois arcs avec chiffre, unité et nom ;
   - écran verrouillé (rectangulaire) : titre et les trois chiffres en texte.
   Couleurs d'Arden (corail, turquoise, bleu nuit), fond ivoire le jour et nuit bleutée en sombre.

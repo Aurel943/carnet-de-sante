@@ -93,7 +93,11 @@ const effSub=(d,ef,tg)=>!tg?'charge du jour':ef!=null&&ef>tg[1]?'au-delà de ta 
 let remT=0,remLast='';
 /* widget de l'appli iOS : les trois jauges et le titre du jour, envoyés quand ils changent */
 let wgT=0,wgLast='';
-function widgetSoon(st){if(!hasHealthKit())return;clearTimeout(wgT);wgT=setTimeout(()=>{const d=today(),rc=recovery(d),sl=sleepScore(d),ef=effortOf(d),o={day:dLong(d),title:st.t,e:ef??undefined,r:rc?rc.s:undefined,s:sl?sl.s:undefined},k=JSON.stringify(o);if(k===wgLast)return;wgLast=k;widgetUpdate(o)},800)}
+/* + le bilan calorique du moment (mangé − dépensé, même sans repas noté), dès que la dépense est connue (profil) ;
+   arrondi à 10 kcal, avec l'heure du calcul (le widget ne le recalcule pas seul) */
+function widgetSoon(){if(!hasHealthKit())return;clearTimeout(wgT);wgT=setTimeout(()=>{const d=today(),st=dayStory(d),rc=recovery(d),sl=sleepScore(d),ef=effortOf(d),x=burnOf(d),it=dayIt(d),
+  b=x?Math.round((it.reduce((a,y)=>a+kcalOf(y),0)-x.total)/10)*10:undefined,n=new Date(),
+  o={day:dLong(d),title:st.t,e:ef??undefined,r:rc?rc.s:undefined,s:sl?sl.s:undefined,b,bt:b==null?'':hm(n.getHours()*60+n.getMinutes())},k=JSON.stringify({...o,bt:''});if(k===wgLast)return;wgLast=k;widgetUpdate(o)},800)}
 function remSoon(){clearTimeout(remT);remT=setTimeout(scheduleRem,1200)}
 function remPlan(){const R=S.set.rem||{},out=[],now=Date.now(),t=today();
  const at=(d,min)=>new Date(d+'T00:00').getTime()/1000+min*60,add=(id,d,min,title,body)=>{const a=at(d,min);if(a*1000>now+60e3)out.push({id,at:a,title,body})};
@@ -374,7 +378,7 @@ $('#homeed').addEventListener('change',ev=>{const k=ev.target.dataset.hk;if(!k)r
 function renderToday(){const d=S.day,h=H(d),D=S.days[d]||{},it=D.items||[],T=dayTrain(d),set=S.set;
  const rc=recovery(d),sl=sleepScore(d),ef=effortOf(d),tg=effTarget(rc&&rc.s);
  $('#g3').innerHTML=gauge(tg&&ef==null?0:ef,'var(--eff)','Dépense',effSub(d,ef,tg),'effort','/100',false,tg)+gauge(rc&&rc.s,'var(--rec)','Énergie',rc?recLab(rc.s)[0]:(calib(d)<7&&hKeys().length?`calibrage ${calib(d)}/7 nuits`:'en attente de données'),'recuperation')+gauge(sl&&sl.s,'var(--slp)','Sommeil',h.sl?fmtSl(h.sl):'pas de nuit','sommeil','/100');
- {const st=dayStory(d);if(d===today())widgetSoon(st);$('#plan').innerHTML=planHTML([[TONE[st.tone]||'var(--rec)',esc(st.l),'pday'],...planFor(d,st).slice(0,3)])}$('#heroact').innerHTML=heroActs(d);
+ {const st=dayStory(d);if(d===today())widgetSoon();$('#plan').innerHTML=planHTML([[TONE[st.tone]||'var(--rec)',esc(st.l),'pday'],...planFor(d,st).slice(0,3)])}$('#heroact').innerHTML=heroActs(d);
  $('#ritual').innerHTML=ritualHTML(d);
  if(d===today()&&tg&&ef!=null&&ef>=tg[0]&&ef<=tg[1]&&S.set.zoneDay!==d&&hKeys().length){S.set.zoneDay=d;put.set();/* pendant le briefing, pas de deuxième fenêtre : le titre du jour le dit déjà */if(!briefDue())setTimeout(()=>{if($('#brief').hidden)celebrate('Dans ta zone',`Dépense de ${ef} : l'objectif du jour est atteint.`)},600)}
  const st=num(h.stz),wat=num(D.w)||num(h.wa),vb=nhrvBase(d);
@@ -840,7 +844,7 @@ function kcalArc(eat,goal){const r=78,cx=100,cy=100,p=goal?clamp(eat/goal,0,1):0
  ${over>0?`<path d="${arcPath(cx,cy,r,GA0,GA0+GSPAN*over)}" fill="none" stroke="var(--str)" stroke-width="16" stroke-linecap="round" opacity=".9"/>`:''}
  ${p>0?(()=>{const a=GA0+GSPAN*(over>0?over:p);return `<circle cx="${(cx+r*Math.cos(a)).toFixed(2)}" cy="${(cy+r*Math.sin(a)).toFixed(2)}" r="3.4" fill="#fff" opacity=".92"/>`})():''}</svg>`}
 const MEALDEF=[...MEALS];
-function renderNutri(){const d=S.day,D=S.days[d]||{},it=D.items||[],Pr=sum(it,'p'),G=sum(it,'g'),Li=sum(it,'l'),K=it.reduce((a,x)=>a+kcalOf(x),0),T=num(S.set.prot),KT=num(S.set.kcal),isT=d===today();
+function renderNutri(){if(S.day===today())widgetSoon();const d=S.day,D=S.days[d]||{},it=D.items||[],Pr=sum(it,'p'),G=sum(it,'g'),Li=sum(it,'l'),K=it.reduce((a,x)=>a+kcalOf(x),0),T=num(S.set.prot),KT=num(S.set.kcal),isT=d===today();
  const left=KT-K,bn=burnOf(d),rest=Math.max(0,KT-T*4),cRef=rest*.55/4,lRef=rest*.45/9;
  const mbar=(lab,v,ref,c,txt)=>`<div class="mac" style="--c:${c}"><span>${lab}</span><i><b style="width:${ref?clamp(v/ref*100,0,100).toFixed(1):0}%"></b></i><em>${txt}</em></div>`;
  $('#nhero').innerHTML=`<div class="kwrap">${kcalArc(K,KT)}<div class="kmid"><b class="kv">${K&&left<0?'+'+r0(-left):r0(Math.max(0,left))}</b><span>${!KT?'kcal':left<0?'kcal au-dessus':isT?'kcal restantes':'kcal sous l\'objectif'}</span>${bn?`<small class="kburn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.8 3.8 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.8 1.6-4.2 2.4-6 .9 1.3 1.8 1.9 2.9 2.2-.3-2.5-.6-4.6.2-7.2z"/></svg>${r0(bn.total)} dépensées</small>`:''}</div></div>

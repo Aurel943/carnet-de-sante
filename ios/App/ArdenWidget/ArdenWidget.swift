@@ -16,6 +16,9 @@ struct DayGauges: TimelineEntry {
     let e: Int?
     let r: Int?
     let s: Int?
+    /// bilan calorique du moment (mangé − dépensé), et l'heure à laquelle l'appli l'a calculé
+    var b: Int? = nil
+    var bt: String = ""
 }
 
 private func readGauges() -> DayGauges {
@@ -24,12 +27,12 @@ private func readGauges() -> DayGauges {
     return DayGauges(date: Date(),
                      day: d?.string(forKey: "day") ?? "",
                      title: d?.string(forKey: "title") ?? "Ouvre Arden",
-                     e: n("e"), r: n("r"), s: n("s"))
+                     e: n("e"), r: n("r"), s: n("s"), b: n("b"), bt: d?.string(forKey: "bt") ?? "")
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> DayGauges {
-        DayGauges(date: Date(), day: "", title: "Journée de force", e: 68, r: 84, s: 91)
+        DayGauges(date: Date(), day: "", title: "Journée de force", e: 68, r: 84, s: 91, b: -420, bt: "14:05")
     }
     func getSnapshot(in context: Context, completion: @escaping (DayGauges) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : readGauges())
@@ -100,7 +103,21 @@ struct ArdenWidgetView: View {
             // (le chiffre seul, sans unité : la place manque, et le nom dit déjà de quelle jauge il s'agit)
             VStack(alignment: .leading, spacing: 0) {
                 Text(entry.title).font(.system(size: 15, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.8)
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
+                // bilan calorique : un mot neutre (déficit, excédent), jamais de rouge ni de jugement
+                if let b = entry.b {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(abs(b) < 50 ? "Équilibre" : b < 0 ? "Déficit" : "Excédent")
+                            + Text(entry.bt.isEmpty ? "" : " · \(entry.bt)")
+                        Text(abs(b) < 50 ? "mangé ≈ dépensé" : "\(abs(b).formatted(.number.locale(Locale(identifier: "fr_FR")))) kcal")
+                            .font(.system(size: 17, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                }
                 HStack(alignment: .top, spacing: 6) {
                     mini(entry.e, Ink.eff(dark), "Dépense")
                     mini(entry.r, Ink.rec(dark), "Énergie")

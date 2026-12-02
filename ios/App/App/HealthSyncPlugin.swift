@@ -171,14 +171,16 @@ public class HealthSyncPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - Widget (écran d'accueil, écran verrouillé)
 
-    /// `HealthSync.widgetUpdate({ day, title, e, r, s })` : les chiffres du jour pour le widget d'Arden,
+    /// `HealthSync.widgetUpdate({ day, title, e, r, s, b, bt })` : les chiffres du jour pour le widget d'Arden
+/// (b : bilan calorique mangé − dépensé, bt : heure de ce bilan),
     /// écrits dans le groupe d'applis partagé avec la cible ArdenWidget (voir docs/WIDGET.md).
     /// Sans ce groupe (widget pas encore installé), l'écriture reste sans effet.
     @objc func widgetUpdate(_ call: CAPPluginCall) {
         let d = UserDefaults(suiteName: "group.com.aurel943.arden")
         d?.set(call.getString("day") ?? "", forKey: "day")
         d?.set(call.getString("title") ?? "", forKey: "title")
-        for k in ["e", "r", "s"] {
+        d?.set(call.getString("bt") ?? "", forKey: "bt")
+        for k in ["e", "r", "s", "b"] {
             if let v = call.getInt(k) { d?.set(v, forKey: k) } else { d?.removeObject(forKey: k) }
         }
         WidgetCenter.shared.reloadAllTimelines()
