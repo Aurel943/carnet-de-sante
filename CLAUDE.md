@@ -91,8 +91,10 @@ https://aurel943.github.io/carnet-de-sante/ : rien ne doit rester seulement en l
   n'enregistre l'entraînement qu'à la fin). La montre fait foi : sa fin termine la séance Arden avec ses heures (`watchFinish`,
   puis relecture d'Apple Santé). Tant qu'elle enregistre (`watching()`), on ne peut ni terminer ni abandonner dans Arden : on invite
   à l'arrêter sur la montre ; « Terminer » et « Abandonner » ne reviennent que si la montre se tait 2 min (batterie, montre retirée). Pendant une séance, l'écoute en direct reste ouverte même feuille fermée et repart au
-  retour dans l'appli (`liveEnsure`). Sans séance, une FC continue (`hrDense` : 4 mesures en 3 min) fait proposer « En cours
-  sur ta montre » (`probe…`), qui démarre la séance à l'heure du début du pouls continu ; Arden demande, ne lance rien seul.
+  retour dans l'appli (`liveEnsure`). Sans séance, une FC continue (`hrDenseLate` : 4 mesures en 3 min, jugées par rapport à la
+  dernière mesure reçue, qui peut dater de 10 min car la montre envoie ses mesures par paquets) fait proposer « En cours
+  sur ta montre » (`probe…`, tous sports, muscu ou non), qui démarre la séance à l'heure du début du pouls continu ; un
+  entraînement déjà terminé et arrivé dans Apple Santé n'est pas reproposé ; Arden demande, ne lance rien seul.
 - Module natif `ios/App/App/HealthSyncPlugin.swift` : `query` (lecture par période) et `startLive` / `stopLive` (FC et
   calories en direct pendant une séance, par requête ouverte, jamais par relecture en boucle) ; `notifyAuthorize` /
   `notifySchedule` / `notifyCancel` (rappels locaux, tous éteints au départ, programmés par `remPlan()` dans `main.js`,

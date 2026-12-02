@@ -957,6 +957,17 @@ try {
       expect(!/Séance en cours/.test(await text(page, '#heroact')), 'la séance est toujours en cours');
       expect(!(await visible(page, '#wkask [data-act="wklive"]')), 'la carte ne doit plus être proposée');
     });
+
+    await step('entraînement sur la montre, pouls reçu avec 5 min de retard : proposé quand même', async () => {
+      // une heure plus tard ; la montre a commencé il y a 15 min et ses mesures arrivent sur l'iPhone par paquets, en retard
+      const t = await page.evaluate(() => Date.now());
+      await page.clock.setFixedTime(t + 60 * 60e3);
+      await page.evaluate(() => window.__hkMock._startWorkout(15, 300));
+      await page.waitForSelector('#wkask [data-act="wklive"]', { timeout: 20000 })
+        .catch(() => { throw new Error('un pouls continu arrivé en retard doit faire proposer la séance'); });
+      await page.click('#wkask [data-act="wkliveno"]');
+      await page.evaluate(() => window.__hkMock._endWorkout());
+    });
     await ctx.close();
   }
 

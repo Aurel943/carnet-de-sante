@@ -649,6 +649,10 @@ function todoHTML(){const s=todoSess();if(!s)return'';
    Pendant un entraînement, elle le mesure en continu : au moins 4 mesures distinctes sur les 3 dernières minutes. */
 const hrDense=(hr,last,now)=>!!last&&now-last<120&&new Set(hr.filter(([t])=>t>=now-180).map(([t,v])=>t+':'+v)).size>=4;
 const watching=()=>!!(S.cur&&!S.cur.edit&&live&&hrDense(live.hr,live.last,Date.now()/1000));
+/* Détection (sans séance) : la montre envoie ses mesures à l'iPhone par paquets, souvent avec plusieurs minutes de
+   retard pendant un entraînement. La densité se juge donc par rapport à la dernière mesure reçue (4 mesures distinctes
+   dans les 3 min qui la précèdent), et cette dernière mesure peut dater de 10 min. */
+const hrDenseLate=(hr,last,now)=>!!last&&now-last<600&&new Set(hr.filter(([t])=>t>=last-180).map(([t,v])=>t+':'+v)).size>=4;
 /* ---------- un entraînement lancé sur la montre, sans Arden ----------
    Apple Santé n'enregistre l'entraînement qu'à la fin : pendant, seul le pouls arrive sur l'iPhone. Quand il arrive en
    continu (comme pendant un entraînement), Arden propose de noter la séance, qui part de l'heure où le pouls continu a
@@ -657,13 +661,19 @@ const watching=()=>!!(S.cur&&!S.cur.edit&&live&&hrDense(live.hr,live.last,Date.n
 let probe=null;
 /* début du pouls continu : on remonte tant que deux mesures sont à moins de 2 min 30 l'une de l'autre */
 const hrRunStart=hr=>{const ts=[...new Set(hr.map(x=>x[0]))].sort((a,b)=>a-b);let t0=ts[ts.length-1];for(let i=ts.length-2;i>=0&&t0-ts[i]<=150;i--)t0=ts[i];return t0};
-function probeStart(){if(probe||!HKN||S.cur||!trackMu()||document.visibilityState!=='visible')return;const p=probe={hr:[],last:0,run:null,stop:null};
+/* tous les sports (pas seulement la muscu) ; un entraînement déjà terminé et arrivé dans Apple Santé n'est pas reproposé */
+function probeStart(){if(probe||!HKN||S.cur||document.visibilityState!=='visible')return;const p=probe={hr:[],last:0,run:null,stop:null,ended:[]};
  p.iv=setInterval(probeCheck,15000);
- startLiveHealth(Math.floor(Date.now()/1000)-3*3600,m=>{if(probe!==p||m.k!=='hr')return;for(const x of m.samples||[]){p.hr.push([x.t,x.v]);if(x.t>p.last)p.last=x.t}probeCheck()})
+ startLiveHealth(Math.floor(Date.now()/1000)-3*3600,m=>{if(probe!==p)return;
+  if(m.k==='wk'){for(const w of m.samples||[])p.ended.push([w.t,w.e]);return probeCheck()}
+  if(m.k!=='hr')return;for(const x of m.samples||[]){p.hr.push([x.t,x.v]);if(x.t>p.last)p.last=x.t}probeCheck()})
   .then(st=>{if(probe===p)p.stop=st;else st()}).catch(()=>{})}
 function probeStop(){const p=probe;if(!p)return;probe=null;clearInterval(p.iv);if(p.stop)p.stop();if(p.run)probePaint()}
 function probeCheck(){const p=probe;if(!p)return;const now=Date.now()/1000;p.hr=p.hr.filter(([t])=>t>=now-3*3600);let run=null;
- if(hrDense(p.hr,p.last,now)){const t0=hrRunStart(p.hr);if(!(num(S.set.wkLiveNo)&&t0<=num(S.set.wkLiveNo)))run={t0}}
+ if(hrDenseLate(p.hr,p.last,now)){const t0=hrRunStart(p.hr);
+  /* déjà fini : un entraînement de la montre couvre ce pouls (reçu en direct, ou déjà lu dans Apple Santé) */
+  const mid=new Date(t0*1000),m0=mid.getHours()*60+mid.getMinutes(),done=p.ended.some(([a,b])=>a<=t0+300&&b>=t0)||(H(today()).wk||[]).some(w=>has(w.st)&&w.st<=m0+5&&w.st+num(w.min)>=m0);
+  if(!done&&!(num(S.set.wkLiveNo)&&t0<=num(S.set.wkLiveNo)))run={t0}}
  const was=p.run;p.run=run;if(!!was!==!!run||(was&&run&&Math.abs(was.t0-run.t0)>60))probePaint()}
 function probeHTML(){if(!probe||!probe.run||S.cur)return'';const h=new Date(probe.run.t0*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  return wkCard('pulse','Entraînement en cours sur ta montre',`depuis ${h} · Arden le terminera avec ta montre`,['Noter la séance','data-act="wklive"'],['Pas maintenant','data-act="wkliveno"'])}
@@ -1156,7 +1166,7 @@ document.addEventListener('click',ev=>{unlockAudio();
  case'qa':return quick(b.dataset.q);
  case'tdis':{const s=S.sessions.find(x=>x.id===b.dataset.id);if(s){s.tdis=1;put.sess(s)}return renderSoft()}
  case'wknote':{buzz();wkFor={d:b.dataset.d,st:b.dataset.st,min:num(b.dataset.min)};startMode='mu';renderStart();return openSheet('seance')}
- case'wklive':{if(!probe||!probe.run)return;buzz();const t=Math.round(probe.run.t0*1000);wkFor={live:true,t,d:iso(new Date(t))};startMode='mu';renderStart();return openSheet('seance')}
+ case'wklive':{if(!probe||!probe.run)return;buzz();const t=Math.round(probe.run.t0*1000);wkFor={live:true,t,d:iso(new Date(t))};startMode=trackMu()?'mu':'sp';renderStart();return openSheet('seance')}
    case'wkliveno':{buzz();S.set.wkLiveNo=Math.floor(Date.now()/1000);put.set();probeCheck();return toast('D\'accord. Arden te proposera de noter la séance une fois l\'entraînement terminé.')}
    case'wkskip':{buzz();S.set.wkSkip={...(S.set.wkSkip||{}),[b.dataset.d+'@'+b.dataset.st]:1};put.set();renderView(cur());return toast('D\'accord, elle reste telle que la montre l\'a enregistrée.')}
  case'rpe':{const w=b.closest('.rpe'),inp=$('#'+w.dataset.for),v=+b.dataset.v,nv=num(inp.value)===v?'':v;buzz();

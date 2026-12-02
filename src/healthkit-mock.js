@@ -56,13 +56,13 @@ export const healthKitMock={
   // première réponse de la requête ouverte : l'historique depuis `since` (une mesure toutes les 5 s pendant l'entraînement)
   if(this._wk!=null){const now=Date.now()/1000,s=[];for(let t=Math.max(since,this._wk);t<now-1;t+=5)s.push({t,e:t,v:Math.round(125+18*Math.sin(t/45))});if(s.length)emit({k:'hr',samples:s})}
   this._lt=setInterval(()=>{if(this._wk==null)return;const t=Date.now()/1000;ph=(ph+1)%40;const aim=ph<14?148:112;v+=(aim-v)*0.18+(Math.random()-.5)*4;
-   emit({k:'hr',samples:[{t,e:t,v:Math.round(v)}]});if(++k%4===0)emit({k:'kcal',samples:[{t:t-6,e:t,v:Math.round((v-70)/10)/10+0.4}]})},1500)},
+   const tl=t-(this._lag||0);emit({k:'hr',samples:[{t:tl,e:tl,v:Math.round(v)}]});if(++k%4===0)emit({k:'kcal',samples:[{t:t-6,e:t,v:Math.round((v-70)/10)/10+0.4}]})},1500)},
  async stopLive(){clearInterval(this._lt);this._lt=null},
- // Simulateur : la montre lance un entraînement (commencé `min` minutes plus tôt)
- _startWorkout(min=0){this._wk=Date.now()/1000-min*60;if(this._lt){const now=Date.now()/1000,sm=[];for(let t=this._wk;t<now-1;t+=5)sm.push({t,e:t,v:Math.round(125+18*Math.sin(t/45))});
+ // Simulateur : la montre lance un entraînement (commencé `min` minutes plus tôt ; `lag` : ses mesures arrivent avec ce retard, en s)
+ _startWorkout(min=0,lag=0){this._wk=Date.now()/1000-min*60;this._lag=lag;if(this._lt){const now=Date.now()/1000,sm=[];for(let t=this._wk;t<now-1-lag;t+=5)sm.push({t,e:t,v:Math.round(125+18*Math.sin(t/45))});
   if(sm.length)this._ls.forEach(f=>f({k:'hr',samples:sm}))}}, // la montre synchronise d'un coup les mesures déjà prises
  // Simulateur : la montre termine son entraînement (commencé `min` minutes plus tôt, sinon à son vrai début)
- _endWorkout(min,ty='TraditionalStrengthTraining'){const e=Date.now()/1000,t=min!=null?e-min*60:(this._wk??e-45*60);this._wk=null;this._ls.forEach(f=>f({k:'wk',samples:[{t,e,ty}]}))},
+ _endWorkout(min,ty='TraditionalStrengthTraining'){const e=Date.now()/1000,t=min!=null?e-min*60:(this._wk??e-45*60);this._wk=null;this._lag=0;this._ls.forEach(f=>f({k:'wk',samples:[{t,e,ty}]}))},
 };
 // Rappels : le simulateur les garde en mémoire (window.__rappels) pour les tests, sans rien afficher
 Object.assign(healthKitMock,{
