@@ -286,7 +286,7 @@ try {
       await page.click('#subback');
       await page.waitForSelector('#hub:not([hidden])');
       const hub = await page.$$eval('#hub .hr b', (a) => a.map((x) => x.textContent));
-      expect(hub.join('|') === 'Nutrition|Tendances|Âge de forme|Dossier médical|Réglages', 'menu Plus : ' + hub.join(', '));
+      expect(hub.join('|') === 'Nutrition|Tendances|Âge de forme|Dossier médical|Comment Arden calcule|Réglages', 'menu Plus : ' + hub.join(', '));
     });
 
     await step('onglets de jour : aujourd\'hui au retour, jour gardé entre eux, toucher = revenir', async () => {
