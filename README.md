@@ -190,7 +190,9 @@ depuis le site de l'ANSES et l'écrit dans `src/data/ciqual.json`, à committer,
 glucides, lipides, et aussi les sucres, fibres, sel et graisses saturées (pour les repères de la fiche).
 Si ciqual.anses.fr ne répond pas (maintenance), le script prend la copie officielle déposée par l'ANSES sur
 Recherche Data Gouv (doi:10.57745/RDMHWY, même licence). En dernier recours : télécharger « Table au format
-XML » sur https://ciqual.anses.fr puis `npm run aliments -- chemin/vers/l-archive.zip`.
+XML » sur https://ciqual.anses.fr puis `npm run aliments -- chemin/vers/l-archive.zip`, ou le tableur Excel
+(`npm run aliments -- chemin/vers/Table_Ciqual_2025_FR_2025_11_03.xlsx`), qui donne exactement la même table.
+Les caractères codés du XML (`&apos;`, `&lt;`) sont décodés : noms avec apostrophe et teneurs « < 0,5 » (comptées 0).
 
 ```bash
 npm run parcours  # tests de parcours : l'appli parcourue comme sur un iPhone, le matin et le soir

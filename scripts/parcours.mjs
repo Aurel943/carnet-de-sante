@@ -698,6 +698,10 @@ try {
       // table Ciqual de l'ANSES embarquée : un aliment qu'elle seule connaît
       await page.fill('#fq', 'abondance');
       await page.waitForFunction(() => /Abondance/.test(document.querySelector('#fres').textContent), null, { timeout: 8000 });
+      // noms de la table avec apostrophe : décodés à l'import (jamais « l&apos;avoine »)
+      await page.fill('#fq', 'galette avoine');
+      await page.waitForFunction(() => /galette à l'avoine/.test(document.querySelector('#fres').textContent), null, { timeout: 8000 });
+      expect(!/&\w+;/.test(await text(page, '#fres')), 'entité XML visible dans un nom d\'aliment');
       await page.fill('#fq', 'riz');
       await page.waitForSelector('#fres [data-act="fpick"]');
       await page.click('#fres [data-act="fpick"]');
