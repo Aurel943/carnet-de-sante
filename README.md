@@ -160,18 +160,22 @@ npm run lint      # ESLint
 
 ```bash
 npm run aliments  # (ré)importe la table Ciqual de l'ANSES dans src/data/ciqual.json
+npm run produits  # (ré)importe les produits de marque d'Open Food Facts dans src/data/produits.json
 ```
 
 La feuille **Repas** est faite pour noter vite, sans jamais devoir peser : en haut, le repas
 (petit-déj, déjeuner, collation, dîner, avec ce qui y est déjà noté) et la recherche ; dessous, deux tuiles,
 **Scanner** et **Ajout rapide** (juste les calories, nom et protéines facultatifs), puis « Comme hier » et
 une seule liste à la fois, choisie par des pastilles : **Habituels** (les récents de ce repas), **Favoris**,
-**Scannés**. Chaque ligne a sa vignette (la photo du produit s'il a été scanné, sinon l'icône de sa famille :
+**Produits** (scannés ou choisis dans la recherche). Chaque ligne a sa vignette (la photo du produit s'il a été scanné, sinon l'icône de sa famille :
 fruit, légume, féculent, laitage… d'après le nom, `foodFam()` dans `src/foods.js`), la marque, la portion
 prise d'habitude avec ses calories, et un bouton **+** qui l'ajoute en un toucher (la feuille reste ouverte
 pour enchaîner, puis « Terminé »). La recherche trouve d'abord une centaine d'**aliments courants**
 embarqués (`src/basics.js`, valeurs moyennes pour 100 g) avec une **portion naturelle** (« 1 pomme »,
-« 1 pot », « 1 portion ») ; puis la table Ciqual de l'ANSES si elle est installée, et tes produits scannés.
+« 1 pot », « 1 portion ») ; puis la table Ciqual de l'ANSES et les produits de marque, classés ensemble
+(la marque compte comme le début du nom : « danone », « lu petit » ; à égalité, l'aliment générique le plus court
+et le produit le plus scanné en France alternent), et tes produits. Si rien ne convient, « Chercher sur Open
+Food Facts » interroge la base en ligne (seuls les mots tapés partent, filtre « vendu en France »).
 
 La **fiche d'un aliment** commence par une carte produit (photo, nom, marque, contenance, Nutri-Score quand
 Open Food Facts le connaît), puis le total en grand et ce qu'il change à la journée (« il te restera… »).
@@ -193,6 +197,16 @@ Recherche Data Gouv (doi:10.57745/RDMHWY, même licence). En dernier recours : t
 XML » sur https://ciqual.anses.fr puis `npm run aliments -- chemin/vers/l-archive.zip`, ou le tableur Excel
 (`npm run aliments -- chemin/vers/Table_Ciqual_2025_FR_2025_11_03.xlsx`), qui donne exactement la même table.
 Les caractères codés du XML (`&apos;`, `&lt;`) sont décodés : noms avec apostrophe et teneurs « < 0,5 » (comptées 0).
+
+Produits de marque (25 000, Open Food Facts, licence ODbL) : `npm run produits` lit l'export complet d'Open Food
+Facts (1,6 Go compressé, lu au fil de l'eau, quelques minutes) et écrit `src/data/produits.json`, à committer
+(environ 860 Ko une fois compressé, chargé seulement à l'ouverture de la recherche). Ne restent que les produits
+vendus en France, avec une marque et des valeurs nutritionnelles complètes et cohérentes (calories en accord
+avec la composition), sans doublon (même nom, même marque), rangés selon leur rang parmi les scans faits en France
+sur les deux dernières années (un produit très scanné ailleurs passe après). Chaque produit garde ses sucres,
+fibres, sel, graisses saturées, sa portion, son paquet et son Nutri-Score ; sa photo arrive à l'ouverture de sa
+fiche (seul le code-barres part). `npm run produits -- export.csv.gz` lit un export déjà téléchargé,
+`-- --n 30000` change le nombre de produits gardés.
 
 ```bash
 npm run parcours  # tests de parcours : l'appli parcourue comme sur un iPhone, le matin et le soir

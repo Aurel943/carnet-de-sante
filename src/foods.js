@@ -1,6 +1,8 @@
 /* Arden : banque d'aliments et scan des codes-barres.
-   - Recherche locale, sans réseau : favoris, produits déjà scannés (« mes produits ») et table Ciqual de
-     l'ANSES (aliments génériques, valeurs pour 100 g), chargée seulement à l'ouverture de la recherche.
+   - Recherche locale, sans réseau : favoris, produits déjà scannés (« mes produits »), table Ciqual de
+     l'ANSES (aliments génériques, valeurs pour 100 g) et 25 000 produits de marque vendus en France, tirés
+     d'Open Food Facts (npm run produits), chargées seulement à l'ouverture de la recherche.
+   - Recherche en ligne sur Open Food Facts, seulement quand on la demande : seuls les mots tapés sont envoyés.
    - Scan : caméra de l'appareil, décodage du code-barres sur place (zxing-wasm, intégré à l'appli), puis
      recherche du produit sur Open Food Facts. Seul le numéro du code-barres est envoyé, et seulement au
      moment du scan ; le produit trouvé est ensuite gardé sur l'appareil. */
@@ -15,15 +17,36 @@ export function loadCiqual(){if(CIQ)return Promise.resolve(CIQ);
  return ciqP||(ciqP=import('./data/ciqual.json').then(m=>{const a=m.default||[];CIQ=a.map(r=>({id:'c'+r[0],n:r[1],k:r[2],p:r[3],g:r[4],l:r[5],sg:r[6]??null,fi:r[7]??null,sa:r[8]??null,sf:r[9]??null,src:'ciqual',w:plain(r[1]).split(/[^a-z0-9]+/).filter(Boolean)}));return CIQ}).catch(()=>{CIQ=[];return CIQ}))}
 export const ciqualCount=()=>CIQ?CIQ.length:null;
 const words=s=>plain(s).split(/[^a-z0-9]+/).filter(Boolean);
+/* Produits de marque (Open Food Facts) : [code-barres, nom, marque, kcal, protéines, glucides, lipides, sucres, fibres,
+   sel, AG saturés, portion, paquet, liquide, Nutri-Score], du plus scanné au moins scanné (rang : pop) */
+let PRD=null,prdP=null;
+export function loadProduits(){if(PRD)return Promise.resolve(PRD);
+ return prdP||(prdP=import('./data/produits.json').then(m=>{const a=m.default||[];PRD=a.map((r,i)=>({id:r[0],n:r[1],b:r[2],k:r[3],p:r[4],g:r[5],l:r[6],sg:r[7]??null,fi:r[8]??null,sa:r[9]??null,sf:r[10]??null,sv:r[11]||null,pk:r[12]||null,ml:r[13]?1:0,ns:r[14]||'',src:'off',db:1,pop:i,w:words(r[1]+' '+r[2])}));return PRD}).catch(()=>{PRD=[];return PRD}))}
 /* Aliments courants, embarqués : valeurs moyennes pour 100 g et une portion naturelle (« 1 pomme », 150 g) */
 export const BASE=BASICS.map((r,i)=>({id:'b'+i,n:r[0],k:r[1],p:r[2],g:r[3],l:r[4],su:r[5],sv:r[6],src:'base',w:words(r[0]+' '+(r[7]||''))}));
 /* Chaque mot tapé doit commencer un mot du nom (« riz cu » trouve « Riz blanc, cuit »). */
-function score(q,w,name){let s=0;for(const t of q){const i=w.findIndex(x=>x.startsWith(t));if(i<0)return -1;s+=i===0?3:1;if(w[i]===t)s+=1}return s*100-name.length}
-export function searchFoods(query,{prods=[],favs=[],recents=[]}={},limit=30){const q=words(query);if(!q.length)return[];
+function hits(q,w){let s=0;for(const t of q){const i=w.findIndex(x=>x.startsWith(t));if(i<0)return -1;s+=i===0?3:1;if(w[i]===t)s+=1}return s}
+function score(q,w,name){const s=hits(q,w);return s<0?-1:s*100-name.length}
+/* Table Ciqual et produits de marque, classés ensemble : d'abord ce qui répond le mieux aux mots tapés (la marque
+   compte comme le début du nom : « danone » ou « lu petit » trouvent leurs produits) ; à égalité, on alterne
+   l'aliment générique le plus court et le produit le plus scanné, pour garder les deux sous les yeux. */
+function rankBank(q,n){const by=new Map();
+ const put=(x,s)=>{if(s<0)return;let b=by.get(s);if(!b)by.set(s,b={c:[],p:[]});(x.db?b.p:b.c).push(x)};
+ for(const x of CIQ||[])put(x,hits(q,x.w));
+ for(const x of PRD||[]){const nb=x.w.length-words(x.b).length,s=hits(q,x.w);if(s<0)continue;
+  /* un mot de la marque vaut un premier mot du nom */
+  const sb=q.reduce((a,t)=>a+(x.w.slice(nb).some(y=>y.startsWith(t))&&!x.w.slice(0,nb).some(y=>y.startsWith(t))?2:0),0);put(x,s+sb)}
+ const out=[];for(const s of [...by.keys()].sort((a,b)=>b-a)){const {c,p}=by.get(s);c.sort((a,b)=>a.n.length-b.n.length);p.sort((a,b)=>a.pop-b.pop);
+  for(let i=0;i<Math.max(c.length,p.length)&&out.length<n;i++){if(c[i])out.push(c[i]);if(p[i]&&out.length<n)out.push(p[i])}
+  if(out.length>=n)break}
+ return out}
+export function searchFoods(query,{prods=[],favs=[],recents=[],extra=[]}={},limit=40){const q=words(query);if(!q.length)return[];
  const rank=(L,w)=>L.map(x=>({x,s:score(q,w(x),x.n)})).filter(r=>r.s>=0).sort((a,b)=>b.s-a.s).map(r=>r.x);
  const mine=rank([...recents.filter(r=>Array.isArray(r.c)).map(r=>({...r,src:'rec'})),...prods.map(p=>({...p,src:p.src==='mine'?'mine':'off'})),...favs.map((f,i)=>({...f,id:'f'+i,src:'fav'}))],x=>words(x.n+' '+(x.b||'')));
- const seen=new Set(),out=[];for(const x of [...mine.slice(0,6),...rank(BASE,x=>x.w).slice(0,10),...rank(CIQ||[],x=>x.w).slice(0,limit),...rank(recents.filter(r=>!Array.isArray(r.c)).map(r=>({...r,src:'rec'})),x=>words(x.n)).slice(0,4)]){const k=plain(x.n);if(seen.has(k))continue;seen.add(k);out.push(x)}
- return out.slice(0,limit)}
+ /* un même produit (code-barres) ou un même nom chez la même marque n'apparaît qu'une fois */
+ const seen=new Set(),out=[];for(const x of [...mine.slice(0,6),...rank(BASE,x=>x.w).slice(0,10),...rankBank(q,limit),...rank(recents.filter(r=>!Array.isArray(r.c)).map(r=>({...r,src:'rec'})),x=>words(x.n)).slice(0,4),...extra]){
+  const k=plain(x.n)+'|'+plain(x.b||''),id=/^\d{8,14}$/.test(String(x.id||''))?'#'+x.id:'';if(seen.has(k)||(id&&seen.has(id)))continue;seen.add(k);if(id)seen.add(id);out.push(x)}
+ return out.slice(0,limit+extra.length)}
 /* Valeurs pour une quantité donnée (en grammes) à partir des valeurs pour 100 g */
 export function forGrams(f,q){const r=num(q)/100,k=Math.round(num(f.k)*r),o={k,p:Math.round(num(f.p)*r*10)/10,g:Math.round(num(f.g)*r*10)/10,l:Math.round(num(f.l)*r*10)/10};return o}
 
@@ -31,16 +54,32 @@ export function forGrams(f,q){const r=num(q)/100,k=Math.round(num(f.k)*r),o={k,p
 const OFF='https://world.openfoodfacts.org/api/v2/product/';
 export const validCode=c=>/^\d{8}$|^\d{12,14}$/.test(c);
 /* Renvoie {found:true,prod} | {found:false} ; lève une erreur hors connexion */
+const FIELDS='code,product_name,product_name_fr,generic_name_fr,brands,quantity,product_quantity,product_quantity_unit,serving_quantity,serving_size,nutriscore_grade,image_front_small_url,nutriments';
+/* fiche Open Food Facts → produit d'Arden (valeurs pour 100 g, portion, paquet, Nutri-Score, photo) */
+function offProd(p,code){const n=p.nutriments||{};
+ const kcal=has(n['energy-kcal_100g'])?num(n['energy-kcal_100g']):has(n.energy_100g)?num(n.energy_100g)/4.184:null;
+ const name=(p.product_name_fr||p.product_name||p.generic_name_fr||'').trim(),ns=String(p.nutriscore_grade||'').toLowerCase();
+ const img=/^https:\/\/images\.openfoodfacts\.org\//.test(p.image_front_small_url||'')?p.image_front_small_url:'';
+ /* la recherche en ligne donne les marques en liste, préfixées (« xx:LU ») */
+ const br=(Array.isArray(p.brands)?p.brands[0]:String(p.brands||'').split(',')[0])||'';
+ return{id:String(code),n:name,b:String(br).replace(/^[a-z]{2}:/,'').trim(),k:kcal==null?null:Math.round(kcal),p:r1(n.proteins_100g),g:r1(n.carbohydrates_100g),l:r1(n.fat_100g),
+  sg:r1(n.sugars_100g),fi:r1(n.fiber_100g),sa:r1(n.salt_100g),sf:r1(n['saturated-fat_100g']),
+  sv:num(p.serving_quantity)||null,qt:String(p.quantity||'').trim(),pk:pkGrams(p.product_quantity,p.product_quantity_unit,p.quantity),ml:isLiq(p.product_quantity_unit,p.quantity),ns:/^[a-e]$/.test(ns)?ns:'',img}}
+/* Renvoie {found:true,prod} | {found:false} ; lève une erreur hors connexion */
 export async function lookupOFF(code){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
- try{const r=await fetch(`${OFF}${encodeURIComponent(code)}?fields=code,product_name,product_name_fr,generic_name_fr,brands,quantity,product_quantity,product_quantity_unit,serving_quantity,serving_size,nutriscore_grade,image_front_small_url,nutriments&lc=fr`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+ try{const r=await fetch(`${OFF}${encodeURIComponent(code)}?fields=${FIELDS}&lc=fr`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
   if(r.status===404)return{found:false};if(!r.ok)throw new Error('Open Food Facts ne répond pas ('+r.status+')');
-  const d=await r.json();if(d.status!==1||!d.product)return{found:false};const p=d.product,n=p.nutriments||{};
-  const kcal=has(n['energy-kcal_100g'])?num(n['energy-kcal_100g']):has(n.energy_100g)?num(n.energy_100g)/4.184:null;
-  const name=(p.product_name_fr||p.product_name||p.generic_name_fr||'').trim(),ns=String(p.nutriscore_grade||'').toLowerCase();
-  const img=/^https:\/\/images\.openfoodfacts\.org\//.test(p.image_front_small_url||'')?p.image_front_small_url:'';
-  return{found:true,prod:{id:String(code),n:name,b:String(p.brands||'').split(',')[0].trim(),k:kcal==null?null:Math.round(kcal),p:r1(n.proteins_100g),g:r1(n.carbohydrates_100g),l:r1(n.fat_100g),
-   sg:r1(n.sugars_100g),fi:r1(n.fiber_100g),sa:r1(n.salt_100g),sf:r1(n['saturated-fat_100g']),
-   sv:num(p.serving_quantity)||null,qt:String(p.quantity||'').trim(),pk:pkGrams(p.product_quantity,p.product_quantity_unit,p.quantity),ml:isLiq(p.product_quantity_unit,p.quantity),ns:/^[a-e]$/.test(ns)?ns:'',img}}}
+  const d=await r.json();if(d.status!==1||!d.product)return{found:false};
+  return{found:true,prod:offProd(d.product,code)}}
+ finally{clearTimeout(t)}}
+/* Recherche en ligne, seulement quand on la demande : seuls les mots tapés partent, avec le filtre « vendu en France ».
+   Renvoie les produits aux calories connues ; lève une erreur hors connexion. */
+const OFFS='https://search.openfoodfacts.org/search';
+export async function searchOFF(query,n=20){const q=String(query||'').replace(/["\\:]/g,' ').trim();if(!q)return[];
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+ try{const r=await fetch(`${OFFS}?q=${encodeURIComponent(q+' countries:"en:france"')}&page_size=${n}&langs=fr&fields=${FIELDS}`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!r.ok)throw new Error('Open Food Facts ne répond pas ('+r.status+')');
+  const d=await r.json();return(d.hits||[]).filter(p=>validCode(String(p.code||''))).map(p=>offProd(p,p.code)).filter(p=>p.n&&p.k!=null)}
  finally{clearTimeout(t)}}
 /* Contenance du paquet en grammes (ou en ml, comptés comme des grammes) : « 400 g », « 1 L », « 6 x 125 g » */
 export function pkGrams(q,u,txt){const U={g:1,gr:1,kg:1000,ml:1,cl:10,dl:100,l:1000};

@@ -669,7 +669,7 @@ try {
     const ctx = await cb.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris', permissions: ['camera'] });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errs.push('[repas] ' + e.message));
-    let offline = false, asked = [];
+    let offline = false, asked = [], photoAll = false, searched = [];
     /* Open Food Facts simulé : le test ne dépend pas du réseau */
     await page.route('https://world.openfoodfacts.org/**', (r) => {
       const code = new URL(r.request().url()).pathname.split('/').pop();
@@ -677,7 +677,16 @@ try {
       if (offline) return r.abort('internetdisconnected');
       if (code === '3017620422003') return r.fulfill({ json: { status: 1, code, product: { product_name_fr: 'Pâte à tartiner', brands: 'Marque test', serving_quantity: 15, nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9 } } } });
       if (code === '5000000000003') return r.fulfill({ json: { status: 1, code, product: { product_name_fr: 'biscuits fourrés', brands: 'Marque test', quantity: '300 g', product_quantity: 300, product_quantity_unit: 'g', nutriscore_grade: 'e', image_front_small_url: 'https://images.openfoodfacts.org/images/test.png', nutriments: { 'energy-kcal_100g': 480, proteins_100g: 6, carbohydrates_100g: 68, fat_100g: 20, sugars_100g: 35, fiber_100g: 3.5, salt_100g: 0.5, 'saturated-fat_100g': 9 } } } });
+      /* produit de la table embarquée : sa photo à l'ouverture de la fiche */
+      if (photoAll) return r.fulfill({ json: { status: 1, code, product: { product_name_fr: 'Produit', brands: 'Marque', image_front_small_url: 'https://images.openfoodfacts.org/images/test.png', nutriments: { 'energy-kcal_100g': 500 } } } });
       return r.fulfill({ json: { status: 0, code } });
+    });
+    /* recherche en ligne simulée : seuls les mots tapés partent */
+    await page.route('https://search.openfoodfacts.org/**', (r) => {
+      const q = new URL(r.request().url()).searchParams.get('q') || '';
+      searched.push(q);
+      if (offline) return r.abort('internetdisconnected');
+      return r.fulfill({ json: { hits: /craquant/.test(q) ? [{ code: '3000000000017', product_name: 'Craquants au sésame', brands: ['xx:Marque en ligne'], quantity: '150 g', product_quantity: 150, nutriscore_grade: 'c', nutriments: { 'energy-kcal_100g': 512, proteins_100g: 12, carbohydrates_100g: 55, fat_100g: 26 } }] : [] } });
     });
     await page.route('https://images.openfoodfacts.org/**', (r) => r.fulfill({ body: readFileSync(join(root, 'public/icon-192.png')), contentType: 'image/png' }));
     await page.goto(url);
@@ -712,6 +721,41 @@ try {
       expect((await items()).some((x) => /150 g/.test(x)), 'aliment courant non ajouté');
       await page.fill('#fq', 'zzzz');
       expect(/Aucun/.test(await text(page, '#fres')), 'pas de message sans résultat');
+      await page.fill('#fq', '');
+      await done();
+    });
+
+    await step('produits de marque : table embarquée, photo à l\'ouverture, recherche en ligne à la demande', async () => {
+      await page.click('.tplus'); await page.click('#sheet [data-q="food"]');
+      await page.waitForSelector('#msheet:not([hidden])');
+      // la marque se cherche comme un nom, sans réseau : aucune recherche en ligne tant qu'on ne la demande pas
+      await page.fill('#fq', 'nutella');
+      await page.waitForFunction(() => /Ferrero/.test(document.querySelector('#fres').textContent), null, { timeout: 8000 });
+      expect(!searched.length, 'recherche en ligne lancée sans la demander');
+      photoAll = true;
+      const i = await page.evaluate(() => [...document.querySelectorAll('#fres [data-act="fpick"]')].findIndex((b) => /Ferrero/.test(b.textContent)));
+      await page.locator('#fres [data-act="fpick"]').nth(i).click();
+      await page.waitForSelector('#fpick:not([hidden]) .pk-card');
+      expect(/Nutella/.test(await text(page, '#fpick .pk-id')), 'fiche du produit de marque absente');
+      expect(/Nutri-Score/.test(await text(page, '#fpick .pk-id')), 'Nutri-Score du produit de marque absent');
+      await page.waitForSelector('#fpick .pk-card .pk-zoom', { timeout: 8000 });
+      photoAll = false;
+      await page.click('[data-act="pickadd"]');
+      await page.waitForSelector('#fbasket:not([hidden])');
+      expect((await items()).some((x) => /Nutella/.test(x)), 'produit de marque non ajouté');
+      // pas dans la table : Open Food Facts en ligne, d'un toucher
+      await page.fill('#fq', 'craquant zzz');
+      await page.waitForSelector('#fres [data-act="foff"]');
+      await page.click('#fres [data-act="foff"]');
+      await page.waitForFunction(() => /Craquants au sésame/.test(document.querySelector('#fres').textContent), null, { timeout: 8000 });
+      expect(searched.length === 1 && /craquant zzz/.test(searched[0]) && /en:france/.test(searched[0]), 'recherche en ligne inattendue : ' + searched.join(' | '));
+      expect(/Marque en ligne/.test(await text(page, '#fres')), 'marque du produit trouvé en ligne absente');
+      // hors connexion : un message, et on peut réessayer
+      offline = true;
+      await page.fill('#fq', 'rien du tout');
+      await page.click('#fres [data-act="foff"]');
+      await page.waitForFunction(() => /ne répond pas/.test(document.querySelector('#fres').textContent), null, { timeout: 8000 });
+      offline = false;
       await page.fill('#fq', '');
       await done();
     });
@@ -771,7 +815,7 @@ try {
       offline = false;
     });
 
-    await step('fiche produit : photo, Nutri-Score, paquet, repères, puis « Scannés » en un toucher', async () => {
+    await step('fiche produit : photo, Nutri-Score, paquet, repères, puis « Produits » en un toucher', async () => {
       // code tapé à la main : la caméra simulée filme un autre code-barres, on la coupe le temps de cette étape
       await page.evaluate(() => { window.__gum = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('nocam')); });
       await page.click('.tplus'); await page.click('#sheet [data-q="food"]'); await page.click('#msheet .scanb');

@@ -33,7 +33,7 @@ mark{background:#ffe58a;color:#111;border-radius:4px;padding:0 4px}
    <li>Tes données de santé restent sur ton appareil. Nous n'avons pas de serveur et ne recevons aucune de tes données.</li>
    <li>Pas de compte, pas de publicité, pas de mesure d'audience, pas de traceur.</li>
    <li>Aucune donnée n'est vendue, louée ou partagée avec qui que ce soit.</li>
-   <li>Seule exception, à ta demande : quand tu scannes un aliment, le numéro de son code-barres (et rien d'autre) est envoyé à Open Food Facts pour trouver le produit.</li>
+   <li>Seule exception, à ta demande : quand tu scannes un aliment ou ouvres la fiche d'un produit de marque, le numéro de son code-barres (et rien d'autre) est envoyé à Open Food Facts pour trouver le produit et sa photo ; quand tu touches « Chercher sur Open Food Facts », seuls les mots tapés sont envoyés.</li>
    <li>Tu peux tout exporter ou tout effacer à tout moment depuis l'appli.</li>
   </ul>
  </div>
@@ -57,9 +57,10 @@ mark{background:#ffe58a;color:#111;border-radius:4px;padding:0 4px}
  <p>L'appli ne lit que les données que tu lui transmets, et seulement avec ton autorisation. Les données issues d'Apple Santé ne sont jamais utilisées à des fins publicitaires ou marketing, ni communiquées à des tiers. L'appli n'écrit rien dans Apple Santé.</p>
 
  <h2>Partage avec des tiers</h2>
- <p>Aucun. L'appli ne contient ni publicité, ni outil d'analyse d'audience, ni kit de développement tiers qui collecterait des données. Elle ne charge aucune ressource depuis Internet pour fonctionner : sa police, son lecteur de codes-barres et sa banque d'aliments (table Ciqual de l'ANSES) sont intégrés.</p>
- <h2>Scan des aliments (Open Food Facts)</h2>
+ <p>Aucun. L'appli ne contient ni publicité, ni outil d'analyse d'audience, ni kit de développement tiers qui collecterait des données. Elle ne charge aucune ressource depuis Internet pour fonctionner : sa police, son lecteur de codes-barres et sa banque d'aliments (table Ciqual de l'ANSES et 25 000 produits de marque vendus en France, tirés d'Open Food Facts) sont intégrés : la recherche d'un aliment se fait sur ton appareil.</p>
+ <h2>Scan et recherche des aliments (Open Food Facts)</h2>
  <p>Quand tu scannes le code-barres d'un produit, l'appareil photo sert uniquement à lire ce code, sur ton appareil : aucune image n'est enregistrée ni envoyée. Si le produit n'est pas déjà connu de l'appli, le <b>numéro du code-barres</b> est envoyé à <a href="https://world.openfoodfacts.org">Open Food Facts</a>, une base de données ouverte et collaborative des produits alimentaires, pour récupérer son nom et ses valeurs nutritionnelles. Aucune autre information n'accompagne cette demande : ni compte, ni identifiant, ni donnée de santé, ni ce que tu manges. Le produit trouvé est ensuite gardé sur ton appareil, et les scans suivants du même produit se font sans connexion. Open Food Facts traite cette demande selon sa propre politique de confidentialité. Si tu ne scannes rien, rien n'est envoyé.</p>
+ <p>Quand tu ouvres la fiche d'un produit de marque trouvé dans la banque intégrée, l'appli demande sa photo à Open Food Facts de la même façon : seul son <b>numéro de code-barres</b> est envoyé. Si un produit n'est pas dans la banque intégrée, tu peux toucher « Chercher sur Open Food Facts » : seuls les <b>mots que tu as tapés</b> sont alors envoyés au moteur de recherche d'Open Food Facts, avec le filtre « vendu en France ». Sans ce geste, la recherche reste sur ton appareil.</p>
  <p>Tes données ne quittent l'appareil que si tu le décides, par exemple en enregistrant une sauvegarde et en la plaçant dans Fichiers, iCloud Drive ou une autre appli. Cette copie est alors soumise aux conditions du service que tu choisis.</p>
 
  <h2>Tes droits</h2>

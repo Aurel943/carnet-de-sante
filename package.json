@@ -15,7 +15,8 @@
     "ios:sync": "npm run build",
     "captures": "node scripts/captures-app-store.mjs",
     "parcours": "node scripts/parcours.mjs",
-    "aliments": "node scripts/aliments.mjs"
+    "aliments": "node scripts/aliments.mjs",
+    "produits": "node scripts/produits.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

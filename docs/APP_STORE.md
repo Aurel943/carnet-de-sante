@@ -15,7 +15,9 @@ le dossier `ios/` contient le projet Xcode, qui embarque la version compilée de
 - Interface iOS : barre d'onglets en bas, encoche et barre d'accueil prises en compte,
   police intégrée (aucun appel réseau).
 - Scan des aliments : caméra lue dans la vue web (`NSCameraUsageDescription` dans `Info.plist`),
-  décodage sur l'appareil ; seul le numéro du code-barres part vers Open Food Facts.
+  décodage sur l'appareil ; seul le numéro du code-barres part vers Open Food Facts. Recherche des produits
+  de marque dans une table intégrée (25 000 produits) ; recherche en ligne sur Open Food Facts seulement sur demande
+  (seuls les mots tapés partent).
 - Premier lancement, données de démo, sauvegarde en fichier, suppression de toutes les données.
 - Politique de confidentialité : `confidentialite.html` (publiée avec le site sur GitHub Pages).
 - Captures d'écran au format iPhone 6,9 pouces : `docs/app-store/captures/` (`npm run captures`).
@@ -75,7 +77,7 @@ Sur [App Store Connect](https://appstoreconnect.apple.com/) → **Mes apps → +
 | URL de confidentialité | https://aurel943.github.io/carnet-de-sante/confidentialite.html |
 | URL d'assistance | la page GitHub du projet, ou une adresse de contact |
 | Classification par âge | 4+ (aucun contenu sensible) |
-| Confidentialité de l'app | **Données non collectées** : rien ne quitte l'appareil, sauf le numéro du code-barres d'un aliment scanné, envoyé sans identifiant à Open Food Facts (base publique) pour trouver le produit ; ce n'est ni une donnée personnelle ni une donnée liée à l'utilisateur |
+| Confidentialité de l'app | **Données non collectées** : rien ne quitte l'appareil, sauf le numéro du code-barres d'un aliment scanné ou d'un produit de marque ouvert, et les mots d'une recherche demandée sur Open Food Facts, envoyés sans identifiant à Open Food Facts (base publique) pour trouver le produit et sa photo ; ce n'est ni une donnée personnelle ni une donnée liée à l'utilisateur |
 | Mots-clés (100 car.) | sommeil,récupération,VFC,fréquence cardiaque,muscu,coach,santé,Apple Watch,entraînement,nutrition |
 
 **Description proposée :**
@@ -89,7 +91,7 @@ Sur [App Store Connect](https://appstoreconnect.apple.com/) → **Mes apps → +
 > • Sommeil : score détaillé, phases de la nuit, fréquence cardiaque et VFC nocturnes, dette de sommeil.
 > • Énergie : VFC, FC au repos, respiration, température au poignet, comparées à ta propre normale.
 > • Dépense : zones cardiaques, charge d'entraînement, journal de muscu, records et 1RM estimé.
-> • Nutrition : banque de 3 000 aliments (table Ciqual de l'ANSES), scan des codes-barres (Open Food Facts), repas, protéines, hydratation, besoins caloriques réels.
+> • Nutrition : banque de 3 000 aliments (table Ciqual de l'ANSES) et de 25 000 produits de marque (Open Food Facts), scan des codes-barres, repas, protéines, hydratation, besoins caloriques réels.
 > • Tendances : bilan santé, VO2 max, poids, mensurations, et ce que révèlent tes données.
 > • Dossier médical : rendez-vous, vaccins, analyses, avec rappels.
 >
@@ -105,7 +107,8 @@ Sur [App Store Connect](https://appstoreconnect.apple.com/) → **Mes apps → +
 > Toutes les données restent sur l'appareil ; rien n'est envoyé sur un serveur. Seule exception :
 > le scan d'un aliment (Nutrition → Scanner) envoie le numéro du code-barres à Open Food Facts
 > pour trouver le produit, sans aucune autre information, puis télécharge la photo du produit
-> depuis la même base publique.
+> depuis la même base publique ; ouvrir un produit de marque trouvé dans la banque intégrée fait de même
+> pour sa photo, et « Chercher sur Open Food Facts » envoie seulement les mots tapés.
 
 **Captures** : envoyer les fichiers de `docs/app-store/captures/` (1320 × 2868, iPhone 6,9 pouces) ;
 Apple les réduit automatiquement pour les autres tailles d'iPhone. Clair ou sombre, au choix.
