@@ -16,7 +16,7 @@ le dossier `ios/` contient le projet Xcode, qui embarque la version compilée de
   police intégrée (aucun appel réseau).
 - Scan des aliments : caméra lue dans la vue web (`NSCameraUsageDescription` dans `Info.plist`),
   décodage sur l'appareil ; seul le numéro du code-barres part vers Open Food Facts. Recherche des produits
-  de marque dans une table intégrée (25 000 produits) ; recherche en ligne sur Open Food Facts seulement sur demande
+  de marque dans une table intégrée (50 000 produits) ; recherche en ligne sur Open Food Facts seulement sur demande
   (seuls les mots tapés partent).
 - Premier lancement, données de démo, sauvegarde en fichier, suppression de toutes les données.
 - Politique de confidentialité : `confidentialite.html` (publiée avec le site sur GitHub Pages).
@@ -91,7 +91,7 @@ Sur [App Store Connect](https://appstoreconnect.apple.com/) → **Mes apps → +
 > • Sommeil : score détaillé, phases de la nuit, fréquence cardiaque et VFC nocturnes, dette de sommeil.
 > • Énergie : VFC, FC au repos, respiration, température au poignet, comparées à ta propre normale.
 > • Dépense : zones cardiaques, charge d'entraînement, journal de muscu, records et 1RM estimé.
-> • Nutrition : banque de 3 000 aliments (table Ciqual de l'ANSES) et de 25 000 produits de marque (Open Food Facts), scan des codes-barres, repas, protéines, hydratation, besoins caloriques réels.
+> • Nutrition : banque de 3 000 aliments (table Ciqual de l'ANSES) et de 50 000 produits de marque (Open Food Facts), scan des codes-barres, repas, protéines, hydratation, besoins caloriques réels.
 > • Tendances : bilan santé, VO2 max, poids, mensurations, et ce que révèlent tes données.
 > • Dossier médical : rendez-vous, vaccins, analyses, avec rappels.
 >

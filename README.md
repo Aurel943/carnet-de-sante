@@ -198,15 +198,15 @@ XML » sur https://ciqual.anses.fr puis `npm run aliments -- chemin/vers/l-archi
 (`npm run aliments -- chemin/vers/Table_Ciqual_2025_FR_2025_11_03.xlsx`), qui donne exactement la même table.
 Les caractères codés du XML (`&apos;`, `&lt;`) sont décodés : noms avec apostrophe et teneurs « < 0,5 » (comptées 0).
 
-Produits de marque (25 000, Open Food Facts, licence ODbL) : `npm run produits` lit l'export complet d'Open Food
+Produits de marque (50 000, Open Food Facts, licence ODbL) : `npm run produits` lit l'export complet d'Open Food
 Facts (1,6 Go compressé, lu au fil de l'eau, quelques minutes) et écrit `src/data/produits.json`, à committer
-(environ 860 Ko une fois compressé, chargé seulement à l'ouverture de la recherche). Ne restent que les produits
+(environ 2 Mo une fois compressé, chargé seulement à l'ouverture de la recherche). Ne restent que les produits
 vendus en France, avec une marque et des valeurs nutritionnelles complètes et cohérentes (calories en accord
 avec la composition), sans doublon (même nom, même marque), rangés selon leur rang parmi les scans faits en France
 sur les deux dernières années (un produit très scanné ailleurs passe après). Chaque produit garde ses sucres,
 fibres, sel, graisses saturées, sa portion, son paquet et son Nutri-Score ; sa photo arrive à l'ouverture de sa
 fiche (seul le code-barres part). `npm run produits -- export.csv.gz` lit un export déjà téléchargé,
-`-- --n 30000` change le nombre de produits gardés.
+`-- --n 80000` change le nombre de produits gardés.
 
 ```bash
 npm run parcours  # tests de parcours : l'appli parcourue comme sur un iPhone, le matin et le soir

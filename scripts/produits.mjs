@@ -8,7 +8,7 @@
 //
 //   npm run produits                          lit l'export complet en ligne (1,6 Go compressé, quelques minutes)
 //   npm run produits -- chemin/export.csv.gz  ou un export déjà téléchargé (« en.openfoodfacts.org.products.csv.gz »)
-//   npm run produits -- --n 30000             nombre de produits gardés (25 000 par défaut)
+//   npm run produits -- --n 80000             nombre de produits gardés (50 000 par défaut)
 //
 // Puis : npm run build (et committer src/data/produits.json avec le reste).
 import { createReadStream, writeFileSync, mkdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ const URL_CSV = 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.prod
 const out = fileURLToPath(new URL('../src/data/produits.json', import.meta.url));
 const args = process.argv.slice(2);
 const ni = args.indexOf('--n');
-const N = ni >= 0 ? Math.max(100, +args.splice(ni, 2)[1] || 0) : 25000;
+const N = ni >= 0 ? Math.max(100, +args.splice(ni, 2)[1] || 0) : 50000;
 const file = args[0];
 
 async function input() {

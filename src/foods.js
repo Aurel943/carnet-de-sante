@@ -1,6 +1,6 @@
 /* Arden : banque d'aliments et scan des codes-barres.
    - Recherche locale, sans réseau : favoris, produits déjà scannés (« mes produits »), table Ciqual de
-     l'ANSES (aliments génériques, valeurs pour 100 g) et 25 000 produits de marque vendus en France, tirés
+     l'ANSES (aliments génériques, valeurs pour 100 g) et 50 000 produits de marque vendus en France, tirés
      d'Open Food Facts (npm run produits), chargées seulement à l'ouverture de la recherche.
    - Recherche en ligne sur Open Food Facts, seulement quand on la demande : seuls les mots tapés sont envoyés.
    - Scan : caméra de l'appareil, décodage du code-barres sur place (zxing-wasm, intégré à l'appli), puis
@@ -21,7 +21,7 @@ const words=s=>plain(s).split(/[^a-z0-9]+/).filter(Boolean);
    sel, AG saturés, portion, paquet, liquide, Nutri-Score], du plus scanné au moins scanné (rang : pop) */
 let PRD=null,prdP=null;
 export function loadProduits(){if(PRD)return Promise.resolve(PRD);
- return prdP||(prdP=import('./data/produits.json').then(m=>{const a=m.default||[];PRD=a.map((r,i)=>({id:r[0],n:r[1],b:r[2],k:r[3],p:r[4],g:r[5],l:r[6],sg:r[7]??null,fi:r[8]??null,sa:r[9]??null,sf:r[10]??null,sv:r[11]||null,pk:r[12]||null,ml:r[13]?1:0,ns:r[14]||'',src:'off',db:1,pop:i,w:words(r[1]+' '+r[2])}));return PRD}).catch(()=>{PRD=[];return PRD}))}
+ return prdP||(prdP=import('./data/produits.json').then(m=>{const a=m.default||[];PRD=a.map((r,i)=>({id:r[0],n:r[1],b:r[2],k:r[3],p:r[4],g:r[5],l:r[6],sg:r[7]??null,fi:r[8]??null,sa:r[9]??null,sf:r[10]??null,sv:r[11]||null,pk:r[12]||null,ml:r[13]?1:0,ns:r[14]||'',src:'off',db:1,pop:i,w:words(r[1]+' '+r[2]),nb:words(r[1]).length}));return PRD}).catch(()=>{PRD=[];return PRD}))}
 /* Aliments courants, embarqués : valeurs moyennes pour 100 g et une portion naturelle (« 1 pomme », 150 g) */
 export const BASE=BASICS.map((r,i)=>({id:'b'+i,n:r[0],k:r[1],p:r[2],g:r[3],l:r[4],su:r[5],sv:r[6],src:'base',w:words(r[0]+' '+(r[7]||''))}));
 /* Chaque mot tapé doit commencer un mot du nom (« riz cu » trouve « Riz blanc, cuit »). */
@@ -33,9 +33,9 @@ function score(q,w,name){const s=hits(q,w);return s<0?-1:s*100-name.length}
 function rankBank(q,n){const by=new Map();
  const put=(x,s)=>{if(s<0)return;let b=by.get(s);if(!b)by.set(s,b={c:[],p:[]});(x.db?b.p:b.c).push(x)};
  for(const x of CIQ||[])put(x,hits(q,x.w));
- for(const x of PRD||[]){const nb=x.w.length-words(x.b).length,s=hits(q,x.w);if(s<0)continue;
-  /* un mot de la marque vaut un premier mot du nom */
-  const sb=q.reduce((a,t)=>a+(x.w.slice(nb).some(y=>y.startsWith(t))&&!x.w.slice(0,nb).some(y=>y.startsWith(t))?2:0),0);put(x,s+sb)}
+ for(const x of PRD||[]){const s=hits(q,x.w);if(s<0)continue;
+  /* un mot de la marque (après les nb mots du nom) vaut un premier mot du nom */
+  let sb=0;for(const t of q){const i=x.w.findIndex(y=>y.startsWith(t));if(i>=x.nb)sb+=2}put(x,s+sb)}
  const out=[];for(const s of [...by.keys()].sort((a,b)=>b-a)){const {c,p}=by.get(s);c.sort((a,b)=>a.n.length-b.n.length);p.sort((a,b)=>a.pop-b.pop);
   for(let i=0;i<Math.max(c.length,p.length)&&out.length<n;i++){if(c[i])out.push(c[i]);if(p[i]&&out.length<n)out.push(p[i])}
   if(out.length>=n)break}
